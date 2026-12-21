@@ -33,3 +33,10 @@ export function toggleTask(md: string, index: number) {
 	);
 	return lines.join("\n");
 }
+
+/** New entries start with every checkbox cleared, whatever state the template was left in. */
+export function uncheckAll(md: string) {
+	const lines = md.split("\n");
+	for (const i of taskLines(lines)) lines[i] = lines[i].replace(TASK, "$1[ ]");
+	return lines.join("\n");
+}

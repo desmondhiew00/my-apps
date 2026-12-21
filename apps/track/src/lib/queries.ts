@@ -49,3 +49,21 @@ export function useActiveGroup(): Group | undefined {
 	const groups = useGroups()?.filter((g) => !g.archived);
 	return groups?.find((g) => g.id === id) ?? groups?.[0];
 }
+
+/** Non-deleted entries on a date, oldest first. */
+export const useEntriesOn = (date: string) =>
+	useLiveQuery(
+		() =>
+			db.entries
+				.where("date")
+				.equals(date)
+				.filter((e) => !e.deleted)
+				.sortBy("createdAt"),
+		[date],
+	);
+
+export const useEntry = (id: string) => useLiveQuery(() => db.entries.get(id), [id]);
+
+/** All presets by id (including archived/deleted) for looking up icons and groups of entries. */
+export const usePresetMap = () =>
+	useLiveQuery(async () => new Map((await db.presets.toArray()).map((p) => [p.id, p])), []);

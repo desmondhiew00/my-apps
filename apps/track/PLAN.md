@@ -124,7 +124,8 @@ iOS system blue accent. Dark mode follows system.
 - Header: group switcher, today's date, total minutes logged today, sync dot
 - "Today's activities": active group's presets whose `days` include today, as large tappable
   cards. Tap = open Add sheet prefilled. Small "logged Xm" badge if already logged today.
-- List of today's entries (name, minutes, checklist badge "3/5" if note has items).
+- List of today's entries (name, minutes, checklist badge "3/5" if note has items). New entries
+  start with all template checkboxes cleared.
   Tap → **entry detail**: checklist/note on top (tap to tick), duration/date/edit below.
   Swipe or button to delete.
 - Floating **+** button → Add sheet

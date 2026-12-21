@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { taskCounts, toggleTask } from "./tasks";
+import { taskCounts, toggleTask, uncheckAll } from "./tasks";
 
 const md = `# Workout
 - [ ] squats
@@ -25,6 +25,12 @@ describe("tasks", () => {
 		const last = toggleTask(md, 4);
 		expect(last).toContain("* [ ] star");
 		expect(last).toContain("- [ ] in code, not a task");
+	});
+
+	it("clears every checkbox except inside code fences", () => {
+		const out = uncheckAll(md);
+		expect(taskCounts(out)).toEqual({ done: 0, total: 5 });
+		expect(out).toContain("# Workout");
 	});
 
 	it("ignores out-of-range indexes", () => {

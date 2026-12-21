@@ -1,0 +1,173 @@
+import { useLiveQuery } from "dexie-react-hooks";
+import { useEffect, useState } from "react";
+import type { Preset } from "../../shared/schema";
+import { todayStr, weekdayOf } from "../lib/dates";
+import { db, save } from "../lib/db";
+import { taskCounts, uncheckAll } from "../lib/tasks";
+import { DurationPicker } from "./DurationPicker";
+import { Note } from "./Note";
+import { Sheet } from "./Sheet";
+
+type Props = {
+	open: boolean;
+	onClose: () => void;
+	/** Skip the picker and start with this preset. */
+	presetId?: string;
+	date?: string;
+	/** Limit the picker to one group; undefined = all groups. */
+	groupId?: string;
+};
+
+/** Presets loggable in a group: not archived/deleted, in a group that isn't archived/deleted. */
+function useLoggablePresets(groupId: string | undefined, date: string) {
+	return useLiveQuery(async () => {
+		const groups = await db.groups.filter((g) => !g.deleted && !g.archived).toArray();
+		const groupIds = new Set(groups.map((g) => g.id));
+		const groupSort = new Map(groups.map((g) => [g.id, g.sort]));
+		const presets = await db.presets
+			.filter(
+				(p) =>
+					!p.deleted &&
+					!p.archived &&
+					groupIds.has(p.groupId) &&
+					(!groupId || p.groupId === groupId),
+			)
+			.toArray();
+		const wd = weekdayOf(date);
+		const scheduled = (p: Preset) => (p.days.includes(wd) ? 0 : 1);
+		return presets.sort(
+			(a, b) =>
+				scheduled(a) - scheduled(b) ||
+				(groupSort.get(a.groupId) ?? 0) - (groupSort.get(b.groupId) ?? 0) ||
+				a.sort - b.sort,
+		);
+	}, [groupId, date]);
+}
+
+export function AddEntrySheet({ open, onClose, presetId, date: initialDate, groupId }: Props) {
+	const [date, setDate] = useState(initialDate ?? todayStr());
+	const [preset, setPreset] = useState<Preset>();
+	const [minutes, setMinutes] = useState(0);
+	const [note, setNote] = useState("");
+	const [showNote, setShowNote] = useState(false);
+	const presets = useLoggablePresets(groupId, date);
+
+	const pick = (p: Preset) => {
+		setPreset(p);
+		setMinutes(p.defaultMin);
+		setNote(uncheckAll(p.note));
+	};
+
+	// Reset each time the sheet opens.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: only on open
+	useEffect(() => {
+		if (!open) return;
+		setDate(initialDate ?? todayStr());
+		setShowNote(false);
+		setPreset(undefined);
+		if (presetId) db.presets.get(presetId).then((p) => p && pick(p));
+	}, [open]);
+
+	const submit = async () => {
+		if (!preset) return;
+		const now = Date.now();
+		await save("entries", {
+			id: crypto.randomUUID(),
+			presetId: preset.id,
+			name: preset.name,
+			color: preset.color,
+			date,
+			minutes,
+			note,
+			deleted: 0,
+			createdAt: now,
+			updatedAt: now,
+		});
+		onClose();
+	};
+
+	const tasks = taskCounts(note);
+
+	return (
+		<Sheet
+			open={open}
+			onClose={onClose}
+			title={preset ? `${preset.icon} ${preset.name}` : "Log activity"}
+		>
+			{!preset ? (
+				<ul className="mt-2 divide-y divide-separator overflow-hidden rounded-xl bg-cell">
+					{presets?.length === 0 && (
+						<li className="p-4 text-label-2">No activities yet. Add some in Settings.</li>
+					)}
+					{presets?.map((p) => (
+						<li key={p.id}>
+							<button
+								type="button"
+								onClick={() => pick(p)}
+								className="flex min-h-12 w-full items-center gap-3 px-4 text-left"
+							>
+								<span className="size-3 shrink-0 rounded-full" style={{ background: p.color }} />
+								<span className="flex-1 truncate">{`${p.icon} ${p.name}`}</span>
+								<span className="text-sm text-label-2">{p.defaultMin}m</span>
+							</button>
+						</li>
+					))}
+				</ul>
+			) : (
+				<>
+					<div className="mt-2 overflow-hidden rounded-xl bg-cell">
+						<DurationPicker value={minutes} onChange={setMinutes} />
+					</div>
+
+					<div className="mt-4 overflow-hidden rounded-xl bg-cell">
+						<button
+							type="button"
+							onClick={() => setShowNote(!showNote)}
+							className="flex min-h-11 w-full items-center justify-between px-4"
+						>
+							<span>{tasks.total ? `Checklist (${tasks.total})` : "Note"}</span>
+							<span className="text-label-2">
+								{showNote ? "Hide" : note.trim() ? "Show" : "Add"}
+							</span>
+						</button>
+						{showNote && (
+							<div className="border-t border-separator">
+								<Note value={note} onChange={setNote} />
+							</div>
+						)}
+					</div>
+
+					<label className="mt-4 flex min-h-11 items-center justify-between rounded-xl bg-cell px-4">
+						<span>Date</span>
+						<input
+							type="date"
+							value={date}
+							max={todayStr()}
+							onChange={(e) => e.target.value && setDate(e.target.value)}
+							className="bg-transparent text-accent"
+						/>
+					</label>
+
+					<div className="mt-4 flex gap-3">
+						{!presetId && (
+							<button
+								type="button"
+								onClick={() => setPreset(undefined)}
+								className="min-h-12 flex-1 rounded-xl bg-cell"
+							>
+								Back
+							</button>
+						)}
+						<button
+							type="button"
+							onClick={submit}
+							className="min-h-12 flex-[2] rounded-xl bg-accent font-semibold text-white"
+						>
+							Save
+						</button>
+					</div>
+				</>
+			)}
+		</Sheet>
+	);
+}

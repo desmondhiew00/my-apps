@@ -16,6 +16,7 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppCalendarRouteImport } from './routes/_app/calendar'
 import { Route as AppStatsRouteImport } from './routes/_app/stats'
 import { Route as AppTodayRouteImport } from './routes/_app/today'
+import { Route as AppEntriesEntryIdRouteImport } from './routes/_app/entries.$entryId'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
 import { Route as AppSettingsGroupsGroupIdRouteImport } from './routes/_app/settings/groups.$groupId'
 import { Route as AppSettingsPresetsPresetIdRouteImport } from './routes/_app/settings/presets.$presetId'
@@ -54,6 +55,11 @@ const AppTodayRoute = AppTodayRouteImport.update({
   path: '/today',
   getParentRoute: () => AppRoute,
 } as any)
+const AppEntriesEntryIdRoute = AppEntriesEntryIdRouteImport.update({
+  id: '/entries/$entryId',
+  path: '/entries/$entryId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
   id: '/settings/',
   path: '/settings/',
@@ -79,6 +85,7 @@ export interface FileRoutesByFullPath {
   '/calendar': typeof AppCalendarRoute
   '/stats': typeof AppStatsRoute
   '/today': typeof AppTodayRoute
+  '/entries/$entryId': typeof AppEntriesEntryIdRoute
   '/settings/': typeof AppSettingsIndexRoute
   '/settings/groups/$groupId': typeof AppSettingsGroupsGroupIdRoute
   '/settings/presets/$presetId': typeof AppSettingsPresetsPresetIdRoute
@@ -90,6 +97,7 @@ export interface FileRoutesByTo {
   '/stats': typeof AppStatsRoute
   '/today': typeof AppTodayRoute
   '/': typeof AppIndexRoute
+  '/entries/$entryId': typeof AppEntriesEntryIdRoute
   '/settings': typeof AppSettingsIndexRoute
   '/settings/groups/$groupId': typeof AppSettingsGroupsGroupIdRoute
   '/settings/presets/$presetId': typeof AppSettingsPresetsPresetIdRoute
@@ -103,6 +111,7 @@ export interface FileRoutesById {
   '/_app/stats': typeof AppStatsRoute
   '/_app/today': typeof AppTodayRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/entries/$entryId': typeof AppEntriesEntryIdRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/settings/groups/$groupId': typeof AppSettingsGroupsGroupIdRoute
   '/_app/settings/presets/$presetId': typeof AppSettingsPresetsPresetIdRoute
@@ -116,6 +125,7 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/stats'
     | '/today'
+    | '/entries/$entryId'
     | '/settings/'
     | '/settings/groups/$groupId'
     | '/settings/presets/$presetId'
@@ -127,6 +137,7 @@ export interface FileRouteTypes {
     | '/stats'
     | '/today'
     | '/'
+    | '/entries/$entryId'
     | '/settings'
     | '/settings/groups/$groupId'
     | '/settings/presets/$presetId'
@@ -139,6 +150,7 @@ export interface FileRouteTypes {
     | '/_app/stats'
     | '/_app/today'
     | '/_app/'
+    | '/_app/entries/$entryId'
     | '/_app/settings/'
     | '/_app/settings/groups/$groupId'
     | '/_app/settings/presets/$presetId'
@@ -201,6 +213,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTodayRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/entries/$entryId': {
+      id: '/_app/entries/$entryId'
+      path: '/entries/$entryId'
+      fullPath: '/entries/$entryId'
+      preLoaderRoute: typeof AppEntriesEntryIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/': {
       id: '/_app/settings/'
       path: '/settings'
@@ -230,6 +249,7 @@ interface AppRouteChildren {
   AppStatsRoute: typeof AppStatsRoute
   AppTodayRoute: typeof AppTodayRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppEntriesEntryIdRoute: typeof AppEntriesEntryIdRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
   AppSettingsGroupsGroupIdRoute: typeof AppSettingsGroupsGroupIdRoute
   AppSettingsPresetsPresetIdRoute: typeof AppSettingsPresetsPresetIdRoute
@@ -240,6 +260,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppStatsRoute: AppStatsRoute,
   AppTodayRoute: AppTodayRoute,
   AppIndexRoute: AppIndexRoute,
+  AppEntriesEntryIdRoute: AppEntriesEntryIdRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
   AppSettingsGroupsGroupIdRoute: AppSettingsGroupsGroupIdRoute,
   AppSettingsPresetsPresetIdRoute: AppSettingsPresetsPresetIdRoute,
