@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AnyRow, Group, PullResponse, SyncPayload } from "../../shared/schema";
-import { db, save, wipeLocal } from "./db";
+import { db, save, update, wipeLocal } from "./db";
 import { getSyncState, requestSync, sentKeys } from "./sync";
 
 // Minimal in-memory stand-in for /api/sync with the same LWW + cursor semantics.
@@ -69,6 +69,23 @@ describe("save", () => {
 		expect(outbox).toEqual([
 			{ key: "groups:g1", table: "groups", id: "g1", updatedAt: b.updatedAt },
 		]);
+	});
+});
+
+describe("update", () => {
+	it("merges concurrent edits to different fields instead of overwriting", async () => {
+		await save("groups", group());
+		await Promise.all([
+			update("groups", "g1", { name: "Renamed" }),
+			update("groups", "g1", { emoji: "🔥" }),
+		]);
+		const g = await db.groups.get("g1");
+		expect([g?.name, g?.emoji]).toEqual(["Renamed", "🔥"]);
+	});
+
+	it("does nothing for a missing row", async () => {
+		expect(await update("groups", "nope", { name: "x" })).toBeUndefined();
+		expect(await db.outbox.count()).toBe(0);
 	});
 });
 

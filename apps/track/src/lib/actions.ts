@@ -1,0 +1,81 @@
+import type { Group, Preset } from "../../shared/schema";
+import { db, remove, save, update } from "./db";
+
+const now = () => Date.now();
+const base = () => ({
+	id: crypto.randomUUID(),
+	createdAt: now(),
+	updatedAt: now(),
+	deleted: 0 as const,
+});
+
+const nextSort = (rows: { sort: number }[]) => Math.max(-1, ...rows.map((r) => r.sort)) + 1;
+
+export async function createGroup() {
+	const groups = await db.groups.toArray();
+	return save("groups", {
+		...base(),
+		name: "New group",
+		emoji: "📁",
+		sort: nextSort(groups),
+		archived: 0,
+	});
+}
+
+export async function createPreset(groupId: string) {
+	const presets = await db.presets.where("groupId").equals(groupId).toArray();
+	return save("presets", {
+		...base(),
+		groupId,
+		name: "New activity",
+		color: "#007aff",
+		icon: "⭐️",
+		defaultMin: 30,
+		days: [],
+		note: "",
+		sort: nextSort(presets),
+		archived: 0,
+	});
+}
+
+/** Swaps an item with its neighbour in the given direction. */
+export async function move<T extends "groups" | "presets">(
+	table: T,
+	list: (T extends "groups" ? Group : Preset)[],
+	index: number,
+	dir: -1 | 1,
+) {
+	const a = list[index];
+	const b = list[index + dir];
+	if (!a || !b) return;
+	// Equal sorts (e.g. after concurrent inserts) wouldn't swap; fall back to positions.
+	const [sa, sb] = a.sort === b.sort ? [index, index + dir] : [a.sort, b.sort];
+	await update(table, a.id, { sort: sb } as Partial<Group & Preset>);
+	await update(table, b.id, { sort: sa } as Partial<Group & Preset>);
+}
+
+async function deleteEntriesOf(presetIds: string[]) {
+	const entries = await db.entries.where("presetId").anyOf(presetIds).toArray();
+	for (const e of entries) if (!e.deleted) await remove("entries", e.id);
+}
+
+/** Tombstones the preset and its entries. */
+export async function deletePreset(preset: Preset) {
+	await deleteEntriesOf([preset.id]);
+	await remove("presets", preset.id);
+}
+
+/** Tombstones the group, its presets and their entries. */
+export async function deleteGroup(group: Group) {
+	const presets = await db.presets.where("groupId").equals(group.id).toArray();
+	await deleteEntriesOf(presets.map((p) => p.id));
+	for (const p of presets) if (!p.deleted) await remove("presets", p.id);
+	await remove("groups", group.id);
+}
+
+export const countEntries = (presetIds: string[]) =>
+	db.entries
+		.where("presetId")
+		.anyOf(presetIds)
+		.filter((e) => !e.deleted)
+		.count();

@@ -28,30 +28,37 @@ export const setOnWrite = (fn: () => void) => {
 
 /**
  * The only way the app writes synced data: stamps updatedAt, queues the row for push.
- * updatedAt always moves forward, even if the clock goes backwards.
+ * `build` gets the row as currently stored, inside the transaction, so concurrent edits to
+ * different fields don't overwrite each other. updatedAt always moves forward.
  */
-export async function save<T extends TableName>(table: T, row: Tables[T]): Promise<Tables[T]> {
+async function write<T extends TableName>(
+	table: T,
+	id: string,
+	build: (prev: Tables[T] | undefined) => Tables[T] | undefined,
+): Promise<Tables[T] | undefined> {
 	const saved = await db.transaction("rw", db.table(table), db.outbox, async () => {
-		const prev = (await db.table(table).get(row.id)) as Tables[T] | undefined;
+		const prev = (await db.table(table).get(id)) as Tables[T] | undefined;
+		const row = build(prev);
+		if (!row) return undefined;
 		const next = { ...row, updatedAt: Math.max(Date.now(), (prev?.updatedAt ?? 0) + 1) };
 		await db.table(table).put(next);
-		await db.outbox.put({
-			key: `${table}:${row.id}`,
-			table,
-			id: row.id,
-			updatedAt: next.updatedAt,
-		});
+		await db.outbox.put({ key: `${table}:${id}`, table, id, updatedAt: next.updatedAt });
 		return next;
 	});
-	onWrite();
+	if (saved) onWrite();
 	return saved;
 }
 
+/** Writes a whole row (new rows, imports). */
+export const save = <T extends TableName>(table: T, row: Tables[T]) =>
+	write(table, row.id, () => row) as Promise<Tables[T]>;
+
+/** Merges changes onto the latest stored row. Use this for edits. */
+export const update = <T extends TableName>(table: T, id: string, patch: Partial<Tables[T]>) =>
+	write(table, id, (prev) => prev && { ...prev, ...patch });
+
 /** Soft delete: tombstones sync so other devices delete too. */
-export async function remove<T extends TableName>(table: T, id: string) {
-	const row = (await db.table(table).get(id)) as Tables[T] | undefined;
-	if (row) await save(table, { ...row, deleted: 1 });
-}
+export const remove = (table: TableName, id: string) => update(table, id, { deleted: 1 });
 
 export async function wipeLocal() {
 	await db.transaction("rw", db.tables, () => Promise.all(db.tables.map((t) => t.clear())));

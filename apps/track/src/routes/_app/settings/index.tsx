@@ -1,12 +1,21 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { SyncStatus } from "../../components/SyncStatus";
-import { ApiError, api } from "../../lib/api";
-import { deviceName, markSignedOut, passkeyError, registerPasskey, signOut } from "../../lib/auth";
-import { db } from "../../lib/db";
-import { requestSync } from "../../lib/sync";
+import { SyncStatus } from "../../../components/SyncStatus";
+import { CellButton, cellClass, MoveButtons, Section } from "../../../components/ui";
+import { createGroup, move } from "../../../lib/actions";
+import { ApiError, api } from "../../../lib/api";
+import {
+	deviceName,
+	markSignedOut,
+	passkeyError,
+	registerPasskey,
+	signOut,
+} from "../../../lib/auth";
+import { db } from "../../../lib/db";
+import { useGroups } from "../../../lib/queries";
+import { requestSync } from "../../../lib/sync";
 
-export const Route = createFileRoute("/_app/settings")({ component: Settings });
+export const Route = createFileRoute("/_app/settings/")({ component: Settings });
 
 type Passkey = { id: string; name: string; createdAt: number; lastUsedAt: number | null };
 
@@ -18,6 +27,7 @@ function Settings() {
 	const [passkeys, setPasskeys] = useState<Passkey[] | null>(null);
 	const [error, setError] = useState("");
 	const [expired, setExpired] = useState(false);
+	const groups = useGroups();
 
 	const run = useCallback(async (fn: () => Promise<unknown>) => {
 		setError("");
@@ -82,6 +92,37 @@ function Settings() {
 				</div>
 			)}
 			{error && <p className="mt-4 text-sm text-danger">{error}</p>}
+
+			<Section title="Groups">
+				{groups?.map((g, i) => (
+					<li key={g.id} className="flex items-center">
+						<Link
+							to="/settings/groups/$groupId"
+							params={{ groupId: g.id }}
+							className={`${cellClass} min-w-0 flex-1 ${g.archived ? "opacity-50" : ""}`}
+						>
+							<span className="truncate">
+								{g.emoji} {g.name}
+							</span>
+							{g.archived ? <span className="text-xs text-label-2">Archived</span> : null}
+						</Link>
+						<MoveButtons
+							first={i === 0}
+							last={i === groups.length - 1}
+							onMove={(dir) => move("groups", groups, i, dir)}
+						/>
+					</li>
+				))}
+				<CellButton
+					className="text-accent"
+					onClick={async () => {
+						const g = await createGroup();
+						navigate({ to: "/settings/groups/$groupId", params: { groupId: g.id } });
+					}}
+				>
+					New group
+				</CellButton>
+			</Section>
 
 			<h2 className="mt-6 mb-1 px-4 text-xs text-label-2 uppercase">Sync</h2>
 			<div className="flex min-h-11 items-center justify-between rounded-xl bg-cell px-4">

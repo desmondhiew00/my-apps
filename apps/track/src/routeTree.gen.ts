@@ -14,9 +14,11 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppCalendarRouteImport } from './routes/_app/calendar'
-import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppStatsRouteImport } from './routes/_app/stats'
 import { Route as AppTodayRouteImport } from './routes/_app/today'
+import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
+import { Route as AppSettingsGroupsGroupIdRouteImport } from './routes/_app/settings/groups.$groupId'
+import { Route as AppSettingsPresetsPresetIdRouteImport } from './routes/_app/settings/presets.$presetId'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -42,11 +44,6 @@ const AppCalendarRoute = AppCalendarRouteImport.update({
   path: '/calendar',
   getParentRoute: () => AppRoute,
 } as any)
-const AppSettingsRoute = AppSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppStatsRoute = AppStatsRouteImport.update({
   id: '/stats',
   path: '/stats',
@@ -57,24 +54,45 @@ const AppTodayRoute = AppTodayRouteImport.update({
   path: '/today',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
+  id: '/settings/',
+  path: '/settings/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsGroupsGroupIdRoute =
+  AppSettingsGroupsGroupIdRouteImport.update({
+    id: '/settings/groups/$groupId',
+    path: '/settings/groups/$groupId',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppSettingsPresetsPresetIdRoute =
+  AppSettingsPresetsPresetIdRouteImport.update({
+    id: '/settings/presets/$presetId',
+    path: '/settings/presets/$presetId',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
   '/calendar': typeof AppCalendarRoute
-  '/settings': typeof AppSettingsRoute
   '/stats': typeof AppStatsRoute
   '/today': typeof AppTodayRoute
+  '/settings/': typeof AppSettingsIndexRoute
+  '/settings/groups/$groupId': typeof AppSettingsGroupsGroupIdRoute
+  '/settings/presets/$presetId': typeof AppSettingsPresetsPresetIdRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
   '/calendar': typeof AppCalendarRoute
-  '/settings': typeof AppSettingsRoute
   '/stats': typeof AppStatsRoute
   '/today': typeof AppTodayRoute
   '/': typeof AppIndexRoute
+  '/settings': typeof AppSettingsIndexRoute
+  '/settings/groups/$groupId': typeof AppSettingsGroupsGroupIdRoute
+  '/settings/presets/$presetId': typeof AppSettingsPresetsPresetIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -82,28 +100,48 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/setup': typeof SetupRoute
   '/_app/calendar': typeof AppCalendarRoute
-  '/_app/settings': typeof AppSettingsRoute
   '/_app/stats': typeof AppStatsRoute
   '/_app/today': typeof AppTodayRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/settings/': typeof AppSettingsIndexRoute
+  '/_app/settings/groups/$groupId': typeof AppSettingsGroupsGroupIdRoute
+  '/_app/settings/presets/$presetId': typeof AppSettingsPresetsPresetIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/login' | '/setup' | '/calendar' | '/settings' | '/stats' | '/today'
+    | '/'
+    | '/login'
+    | '/setup'
+    | '/calendar'
+    | '/stats'
+    | '/today'
+    | '/settings/'
+    | '/settings/groups/$groupId'
+    | '/settings/presets/$presetId'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/login' | '/setup' | '/calendar' | '/settings' | '/stats' | '/today' | '/'
+    | '/login'
+    | '/setup'
+    | '/calendar'
+    | '/stats'
+    | '/today'
+    | '/'
+    | '/settings'
+    | '/settings/groups/$groupId'
+    | '/settings/presets/$presetId'
   id:
     | '__root__'
     | '/_app'
     | '/login'
     | '/setup'
     | '/_app/calendar'
-    | '/_app/settings'
     | '/_app/stats'
     | '/_app/today'
     | '/_app/'
+    | '/_app/settings/'
+    | '/_app/settings/groups/$groupId'
+    | '/_app/settings/presets/$presetId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -149,13 +187,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCalendarRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/settings': {
-      id: '/_app/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AppSettingsRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/stats': {
       id: '/_app/stats'
       path: '/stats'
@@ -170,23 +201,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTodayRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/': {
+      id: '/_app/settings/'
+      path: '/settings'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof AppSettingsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/groups/$groupId': {
+      id: '/_app/settings/groups/$groupId'
+      path: '/settings/groups/$groupId'
+      fullPath: '/settings/groups/$groupId'
+      preLoaderRoute: typeof AppSettingsGroupsGroupIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/presets/$presetId': {
+      id: '/_app/settings/presets/$presetId'
+      path: '/settings/presets/$presetId'
+      fullPath: '/settings/presets/$presetId'
+      preLoaderRoute: typeof AppSettingsPresetsPresetIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
   AppCalendarRoute: typeof AppCalendarRoute
-  AppSettingsRoute: typeof AppSettingsRoute
   AppStatsRoute: typeof AppStatsRoute
   AppTodayRoute: typeof AppTodayRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppSettingsIndexRoute: typeof AppSettingsIndexRoute
+  AppSettingsGroupsGroupIdRoute: typeof AppSettingsGroupsGroupIdRoute
+  AppSettingsPresetsPresetIdRoute: typeof AppSettingsPresetsPresetIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppCalendarRoute: AppCalendarRoute,
-  AppSettingsRoute: AppSettingsRoute,
   AppStatsRoute: AppStatsRoute,
   AppTodayRoute: AppTodayRoute,
   AppIndexRoute: AppIndexRoute,
+  AppSettingsIndexRoute: AppSettingsIndexRoute,
+  AppSettingsGroupsGroupIdRoute: AppSettingsGroupsGroupIdRoute,
+  AppSettingsPresetsPresetIdRoute: AppSettingsPresetsPresetIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
