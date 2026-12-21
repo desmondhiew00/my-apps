@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Entry } from "../../shared/schema";
-import { intensity, totalsByDate } from "./stats";
+import { activityStats, intensity, periodRange, totalsByDate, weeklyMinutes } from "./stats";
 
-const e = (date: string, minutes: number, color = "#ff0000"): Entry => ({
-	id: `${date}${minutes}${color}`,
-	presetId: "p",
+const e = (date: string, minutes: number, color = "#ff0000", presetId = "p"): Entry => ({
+	id: `${date}${minutes}${color}${presetId}`,
+	presetId,
 	name: "x",
 	color,
 	date,
@@ -35,5 +35,45 @@ describe("intensity", () => {
 		expect(intensity(50, 100)).toBe(2);
 		expect(intensity(100, 100)).toBe(4);
 		expect(intensity(10, 0)).toBe(0);
+	});
+});
+
+describe("periodRange", () => {
+	it("starts weeks on Monday and covers month, year, all time", () => {
+		expect(periodRange("week", "2026-12-23")).toEqual(["2026-12-21", "2026-12-23"]); // Wed
+		expect(periodRange("week", "2026-12-27")).toEqual(["2026-12-21", "2026-12-27"]); // Sun
+		expect(periodRange("month", "2026-12-23")).toEqual(["2026-12-01", "2026-12-23"]);
+		expect(periodRange("year", "2026-12-23")).toEqual(["2026-01-01", "2026-12-23"]);
+		expect(periodRange("all", "2026-12-23")[0] < "1900").toBe(true);
+	});
+});
+
+describe("activityStats", () => {
+	it("totals per activity with days logged and average per logged day", () => {
+		const stats = activityStats([
+			e("2026-12-01", 30, "#f00", "guitar"),
+			e("2026-12-01", 15, "#f00", "guitar"),
+			e("2026-12-03", 30, "#f00", "guitar"),
+			e("2026-12-02", 100, "#0f0", "gym"),
+		]);
+		expect(stats).toEqual([
+			{ presetId: "gym", total: 100, days: 1, avgPerDay: 100 },
+			{ presetId: "guitar", total: 75, days: 2, avgPerDay: 38 },
+		]);
+	});
+});
+
+describe("weeklyMinutes", () => {
+	it("buckets into Monday-start weeks ending this week, ignoring older entries", () => {
+		const w = weeklyMinutes(
+			[e("2026-12-21", 10), e("2026-12-27", 5), e("2026-12-20", 7), e("2026-01-01", 99)],
+			"2026-12-23",
+			3,
+		);
+		expect(w).toEqual([
+			{ weekStart: "2026-12-07", minutes: 0 },
+			{ weekStart: "2026-12-14", minutes: 7 },
+			{ weekStart: "2026-12-21", minutes: 15 },
+		]);
 	});
 });

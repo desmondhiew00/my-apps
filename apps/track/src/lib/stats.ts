@@ -1,4 +1,6 @@
+import { startOfWeek, subWeeks } from "date-fns";
 import type { Entry } from "../../shared/schema";
+import { parseDate, toDateStr } from "./dates";
 
 export type DayTotal = { total: number; colors: string[] };
 
@@ -17,3 +19,55 @@ export function totalsByDate(entries: Entry[]) {
 /** 0 (none) to 4 (busiest), relative to the max in view. */
 export const intensity = (minutes: number, max: number) =>
 	minutes <= 0 || max <= 0 ? 0 : Math.min(4, Math.ceil((minutes / max) * 4));
+
+export type Period = "week" | "month" | "year" | "all";
+
+/** Inclusive [from, to] date strings for a period ending today. Weeks start Monday. */
+export function periodRange(period: Period, today: string): [string, string] {
+	const d = parseDate(today);
+	const from =
+		period === "week"
+			? toDateStr(startOfWeek(d, { weekStartsOn: 1 }))
+			: period === "month"
+				? `${today.slice(0, 7)}-01`
+				: period === "year"
+					? `${today.slice(0, 4)}-01-01`
+					: "0000-01-01";
+	return [from, today];
+}
+
+export type ActivityStat = { presetId: string; total: number; days: number; avgPerDay: number };
+
+/** Per-activity totals, distinct days logged and average per logged day; busiest first. */
+export function activityStats(entries: Entry[]): ActivityStat[] {
+	const by = new Map<string, { total: number; days: Set<string> }>();
+	for (const e of entries) {
+		const s = by.get(e.presetId) ?? { total: 0, days: new Set<string>() };
+		s.total += e.minutes;
+		s.days.add(e.date);
+		by.set(e.presetId, s);
+	}
+	return [...by]
+		.map(([presetId, s]) => ({
+			presetId,
+			total: s.total,
+			days: s.days.size,
+			avgPerDay: Math.round(s.total / s.days.size),
+		}))
+		.sort((a, b) => b.total - a.total);
+}
+
+/** Minutes per Monday-start week for the `weeks` weeks ending with the week of `today`. */
+export function weeklyMinutes(entries: Entry[], today: string, weeks = 12) {
+	const lastWeek = startOfWeek(parseDate(today), { weekStartsOn: 1 });
+	const buckets = Array.from({ length: weeks }, (_, i) => ({
+		weekStart: toDateStr(subWeeks(lastWeek, weeks - 1 - i)),
+		minutes: 0,
+	}));
+	const index = new Map(buckets.map((b, i) => [b.weekStart, i]));
+	for (const e of entries) {
+		const i = index.get(toDateStr(startOfWeek(parseDate(e.date), { weekStartsOn: 1 })));
+		if (i !== undefined) buckets[i].minutes += e.minutes;
+	}
+	return buckets;
+}
