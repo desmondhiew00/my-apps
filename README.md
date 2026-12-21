@@ -5,6 +5,7 @@ pnpm workspace with my personal apps, each deployed as its own Cloudflare Worker
 | App | Path | URL |
 | --- | --- | --- |
 | Personal site | `apps/web` | https://desmondhiew.com |
+| Activity log | `apps/track` | https://track.desmondhiew.com |
 
 ```sh
 pnpm install                 # all apps

@@ -1,0 +1,125 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useCallback, useEffect, useState } from "react";
+import { ApiError, api } from "../../lib/api";
+import { deviceName, markSignedOut, registerPasskey, signOut } from "../../lib/auth";
+
+export const Route = createFileRoute("/_app/settings")({ component: Settings });
+
+type Passkey = { id: string; name: string; createdAt: number; lastUsedAt: number | null };
+
+const cell = "flex min-h-11 w-full items-center px-4 text-left";
+const fmt = (ms: number | null) => (ms ? new Date(ms).toLocaleDateString() : "never");
+
+function Settings() {
+	const navigate = useNavigate();
+	const [passkeys, setPasskeys] = useState<Passkey[] | null>(null);
+	const [error, setError] = useState("");
+	const [expired, setExpired] = useState(false);
+
+	const run = useCallback(async (fn: () => Promise<unknown>) => {
+		setError("");
+		try {
+			await fn();
+		} catch (e) {
+			if (e instanceof ApiError && e.status === 401) setExpired(true);
+			else setError((e as Error).message);
+		}
+	}, []);
+
+	const load = useCallback(
+		() => run(async () => setPasskeys(await api<Passkey[]>("/passkeys"))),
+		[run],
+	);
+	useEffect(() => {
+		load();
+	}, [load]);
+
+	const rename = (p: Passkey) => {
+		const name = prompt("Passkey name", p.name);
+		if (name?.trim())
+			run(async () => {
+				await api(`/passkeys/${p.id}`, { method: "PATCH", body: { name } });
+				await load();
+			});
+	};
+	const remove = (p: Passkey) => {
+		if (confirm(`Remove passkey "${p.name}"? You won't be able to sign in with it.`))
+			run(async () => {
+				await api(`/passkeys/${p.id}`, { method: "DELETE" });
+				await load();
+			});
+	};
+	const add = () =>
+		run(async () => {
+			await registerPasskey(deviceName());
+			await load();
+		});
+	const leave = (everywhere: boolean) => {
+		if (everywhere && !confirm("Sign out on all devices?")) return;
+		run(async () => {
+			await signOut(everywhere);
+			navigate({ to: "/login" });
+		});
+	};
+
+	return (
+		<>
+			<h1 className="text-3xl font-bold">Settings</h1>
+
+			{expired && (
+				<div className="mt-4 rounded-xl bg-cell p-4">
+					Session expired.{" "}
+					<Link to="/login" onClick={markSignedOut} className="text-accent">
+						Sign in again
+					</Link>
+				</div>
+			)}
+			{error && <p className="mt-4 text-sm text-danger">{error}</p>}
+
+			<h2 className="mt-6 mb-1 px-4 text-xs text-label-2 uppercase">Passkeys</h2>
+			<ul className="divide-y divide-separator overflow-hidden rounded-xl bg-cell">
+				{passkeys === null && !expired && <li className={`${cell} text-label-2`}>Loading…</li>}
+				{passkeys?.map((p) => (
+					<li key={p.id} className="flex items-center gap-2 pr-2">
+						<button
+							type="button"
+							onClick={() => rename(p)}
+							className={`${cell} flex-1 flex-col !items-start py-2`}
+						>
+							<span>{p.name}</span>
+							<span className="text-xs text-label-2">
+								Added {fmt(p.createdAt)} · Last used {fmt(p.lastUsedAt)}
+							</span>
+						</button>
+						{passkeys.length > 1 && (
+							<button type="button" onClick={() => remove(p)} className="min-h-11 px-2 text-danger">
+								Remove
+							</button>
+						)}
+					</li>
+				))}
+				<li>
+					<button type="button" onClick={add} className={`${cell} text-accent`}>
+						Add passkey on this device
+					</button>
+				</li>
+			</ul>
+			<p className="mt-1 px-4 text-xs text-label-2">
+				Lost every passkey? Set a new SETUP_TOKEN with wrangler and open /setup?token=….
+			</p>
+
+			<ul className="mt-6 divide-y divide-separator overflow-hidden rounded-xl bg-cell">
+				<li>
+					<button type="button" onClick={() => leave(false)} className={`${cell} text-danger`}>
+						Sign out
+					</button>
+				</li>
+				<li>
+					<button type="button" onClick={() => leave(true)} className={`${cell} text-danger`}>
+						Sign out all devices
+					</button>
+				</li>
+			</ul>
+		</>
+	);
+}

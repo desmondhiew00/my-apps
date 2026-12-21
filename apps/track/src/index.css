@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+/* iOS system palette; light-dark() follows the OS setting via color-scheme. */
+@theme {
+	--font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+	--color-bg: light-dark(#f2f2f7, #000000);
+	--color-cell: light-dark(#ffffff, #1c1c1e);
+	--color-separator: light-dark(#c6c6c8, #38383a);
+	--color-label: light-dark(#000000, #ffffff);
+	--color-label-2: light-dark(#3c3c4399, #ebebf599);
+	--color-accent: light-dark(#007aff, #0a84ff);
+	--color-danger: light-dark(#ff3b30, #ff453a);
+}
+
+:root {
+	color-scheme: light dark;
+	-webkit-tap-highlight-color: transparent;
+}
+
+body {
+	@apply bg-bg text-label font-sans antialiased;
+}
