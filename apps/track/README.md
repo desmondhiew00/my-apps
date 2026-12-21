@@ -5,6 +5,21 @@ Personal activity log PWA at https://track.desmondhiew.com. Spec: [PLAN.md](./PL
 One Cloudflare Worker serves the Vite/React SPA (static assets) and `/api/*` (Hono + D1).
 Auth is passkey-only for a single user.
 
+## How it fits together
+
+- `shared/schema.ts` — row types, column lists and validators used by both sides.
+- `src/lib/db.ts` — Dexie (IndexedDB). The UI reads only from here. All writes go through
+  `save()`/`update()`, which stamp `updatedAt` and queue an outbox entry.
+- `src/lib/sync.ts` — pushes the outbox to `POST /api/sync`, then pulls
+  `GET /api/sync?since=<cursor>`; last-write-wins on `updatedAt`, deletes are tombstones.
+  Runs after writes, on focus, on reconnect and every minute while visible.
+- `worker/` — Hono API: `auth.ts` (passkeys, sessions), `sync.ts` (upsert + change feed).
+  `seq` in D1 is the pull cursor.
+- `migrations/` — D1 schema. Add a new numbered file; CI applies it before deploy.
+
+Backups: Settings → Data exports JSON (full) / CSV (entries) and imports JSON. D1 also keeps
+point-in-time history: `pnpm exec wrangler d1 time-travel restore track --timestamp=<unix>`.
+
 ## Local dev
 
 ```sh

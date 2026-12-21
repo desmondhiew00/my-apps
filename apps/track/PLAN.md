@@ -201,3 +201,11 @@ iOS system blue accent. Dark mode follows system.
 
 After each phase: run build + tests, summarize changes and manual steps. Phases 2–7 report
 and continue unless blocked. Ask before big decisions not covered here.
+
+## Implementation notes (deviations)
+- `@cloudflare/vite-plugin` pinned to v1: v2 requires the new `cloudflare.config.ts` + `cf`
+  CLI; v1 keeps `wrangler.jsonc` as the single config for deploy, D1 migrations and tests.
+- Ordering field is `sort` (not `order`, a SQL keyword).
+- Notes are stored as `""` when empty (not optional) so rows are uniform in D1 and Dexie.
+- Seed rows use fixed ids and `updatedAt=1` so devices seeding concurrently converge.
+- Reorder is up/down buttons (no drag). Delete entry is in the entry page (no swipe).

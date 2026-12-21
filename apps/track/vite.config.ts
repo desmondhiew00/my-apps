@@ -14,7 +14,7 @@ export default defineConfig({
 		cloudflare(),
 		VitePWA({
 			registerType: "prompt",
-			includeAssets: ["apple-touch-icon.png"],
+			includeAssets: ["apple-touch-icon.png", "favicon.png"],
 			manifest: {
 				name: "Track",
 				short_name: "Track",

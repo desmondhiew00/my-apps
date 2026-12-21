@@ -87,8 +87,9 @@ async function syncOnce() {
 		await pull();
 		setState("idle");
 	} catch (e) {
-		if (e instanceof ApiError && e.status === 401) setState("signed-out");
-		else setState(navigator.onLine ? "error" : "offline");
+		// fetch rejects (TypeError) when the network is unreachable, even if navigator.onLine says otherwise.
+		if (!(e instanceof ApiError)) setState("offline");
+		else setState(e.status === 401 ? "signed-out" : "error");
 	}
 }
 

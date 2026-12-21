@@ -11,6 +11,8 @@ import {
 	registerPasskey,
 	signOut,
 } from "../../../lib/auth";
+import { buildBackup, download, importBackup, parseBackup, toCsv } from "../../../lib/backup";
+import { todayStr } from "../../../lib/dates";
 import { db } from "../../../lib/db";
 import { useGroups } from "../../../lib/queries";
 import { requestSync } from "../../../lib/sync";
@@ -67,6 +69,29 @@ function Settings() {
 			await registerPasskey(deviceName());
 			await load();
 		});
+	const exportJson = async () =>
+		download(
+			`track-${todayStr()}.json`,
+			JSON.stringify(await buildBackup(), null, 2),
+			"application/json",
+		);
+	const exportCsv = async () =>
+		download(`track-${todayStr()}.csv`, toCsv(await buildBackup()), "text/csv");
+	const importJson = (file: File | undefined) =>
+		file &&
+		run(async () => {
+			const data = parseBackup(JSON.parse(await file.text()));
+			const n = data.groups.length + data.presets.length + data.entries.length;
+			if (
+				!confirm(
+					`Restore ${n} items from this backup? Items in the backup replace their current versions (including deleted ones); everything else stays.`,
+				)
+			)
+				return;
+			await importBackup(data);
+			alert(`Restored ${n} items.`);
+		});
+
 	const leave = (everywhere: boolean) =>
 		run(async () => {
 			const pending = await db.outbox.count();
@@ -163,6 +188,29 @@ function Settings() {
 			<p className="mt-1 px-4 text-xs text-label-2">
 				Lost every passkey? Set a new SETUP_TOKEN with wrangler and open /setup?token=….
 			</p>
+
+			<Section title="Data" footer="Export is a local backup file; import restores one.">
+				<CellButton onClick={exportJson} className="text-accent">
+					Export JSON (full backup)
+				</CellButton>
+				<CellButton onClick={exportCsv} className="text-accent">
+					Export CSV (entries)
+				</CellButton>
+				<li>
+					<label className={`${cellClass} cursor-pointer text-accent`}>
+						Import JSON backup…
+						<input
+							type="file"
+							accept="application/json,.json"
+							className="hidden"
+							onChange={(e) => {
+								importJson(e.target.files?.[0]);
+								e.target.value = "";
+							}}
+						/>
+					</label>
+				</li>
+			</Section>
 
 			<ul className="mt-6 divide-y divide-separator overflow-hidden rounded-xl bg-cell">
 				<li>

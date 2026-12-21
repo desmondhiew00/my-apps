@@ -7,7 +7,7 @@ export function ReloadPrompt() {
 	} = useRegisterSW();
 	if (!needRefresh) return null;
 	return (
-		<div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-50 flex items-center justify-between rounded-2xl bg-cell p-3 pl-4 shadow-lg md:bottom-4 md:left-auto md:w-80">
+		<div className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+0.5rem)] z-50 flex items-center justify-between rounded-2xl bg-cell p-3 pl-4 shadow-lg md:left-auto md:w-80">
 			<span>New version available</span>
 			<button
 				type="button"

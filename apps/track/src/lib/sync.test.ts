@@ -144,6 +144,14 @@ describe("requestSync", () => {
 	});
 });
 
+it("reports offline, not error, when the network is unreachable", async () => {
+	vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+	await save("groups", group());
+	await requestSync();
+	expect(getSyncState()).toBe("offline");
+	expect(await db.outbox.count()).toBe(1);
+});
+
 describe("sentKeys", () => {
 	it("keeps outbox items edited again while a push was in flight", () => {
 		const sent = new Map([
