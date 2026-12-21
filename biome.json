@@ -5,7 +5,8 @@
 		"includes": [
 			"apps/*/{src,worker,test}/**/*.{ts,tsx,css}",
 			"apps/*/*.{mjs,ts}",
-			"!**/routeTree.gen.ts"
+			"!**/routeTree.gen.ts",
+			"!**/worker-configuration.d.ts"
 		]
 	},
 	"formatter": { "enabled": true, "indentStyle": "tab", "lineWidth": 100 },

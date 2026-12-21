@@ -17,7 +17,7 @@ First run: open http://localhost:5173/setup?token=dev and create a passkey.
 
 ```sh
 pnpm test        # Worker integration tests (workerd + local D1)
-pnpm typecheck
+pnpm typecheck   # run pnpm cf-typegen after editing wrangler.jsonc
 pnpm lint        # from repo root
 ```
 
