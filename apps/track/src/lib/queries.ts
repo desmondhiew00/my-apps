@@ -67,3 +67,15 @@ export const useEntry = (id: string) => useLiveQuery(() => db.entries.get(id), [
 /** All presets by id (including archived/deleted) for looking up icons and groups of entries. */
 export const usePresetMap = () =>
 	useLiveQuery(async () => new Map((await db.presets.toArray()).map((p) => [p.id, p])), []);
+
+/** Non-deleted entries with from <= date <= to. */
+export const useEntriesBetween = (from: string, to: string) =>
+	useLiveQuery(
+		() =>
+			db.entries
+				.where("date")
+				.between(from, to, true, true)
+				.filter((e) => !e.deleted)
+				.toArray(),
+		[from, to],
+	);

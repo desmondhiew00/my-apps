@@ -1,4 +1,12 @@
-import { format, parseISO } from "date-fns";
+import {
+	addMonths,
+	eachDayOfInterval,
+	endOfMonth,
+	endOfWeek,
+	format,
+	parseISO,
+	startOfWeek,
+} from "date-fns";
 
 /** Entries store device-local calendar dates as YYYY-MM-DD. */
 export const toDateStr = (d: Date) => format(d, "yyyy-MM-dd");
@@ -14,3 +22,15 @@ export function formatMinutes(min: number) {
 	if (!h) return `${m}m`;
 	return m ? `${h}h ${m}m` : `${h}h`;
 }
+
+/** Days shown for a month view: whole Monday-start weeks covering the month. */
+export function monthGrid(month: string /* YYYY-MM */) {
+	const first = parseDate(`${month}-01`);
+	return eachDayOfInterval({
+		start: startOfWeek(first, { weekStartsOn: 1 }),
+		end: endOfWeek(endOfMonth(first), { weekStartsOn: 1 }),
+	}).map(toDateStr);
+}
+
+export const shiftMonth = (month: string, by: number) =>
+	format(addMonths(parseDate(`${month}-01`), by), "yyyy-MM");
