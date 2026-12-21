@@ -17,4 +17,4 @@ pnpm extract    # lingui extract -> src/locales/{locale}/messages.po
 - `src/i18n/index.ts` + `src/locales/*/messages.po` — Lingui catalogs; `en` is bundled, `ja`/`zh-CN` load on demand. Add copy with the `t`/`Trans` macros, then run `pnpm extract` and fill in the `msgstr`s.
 - `astro.config.mjs` — React integration (with the Lingui babel macro) plus Lingui, Tailwind and svgr Vite plugins.
 
-Deploys to Cloudflare Workers (static assets, Worker `my-web`) on push to `main` touching `apps/web/**` (`.github/workflows/deploy-web.yml`).
+Deploys to Cloudflare Workers (static assets, Worker `my-web`) via the manual `Deploy web` workflow (`gh workflow run deploy-web.yml`).

@@ -12,4 +12,4 @@ pnpm --filter my-web dev     # run one app
 pnpm lint                    # biome, whole repo
 ```
 
-CI: one workflow per app in `.github/workflows/`, triggered only by changes under that app's path.
+Deploy: one workflow per app in `.github/workflows/`, run manually (Actions → "Deploy <app>" → Run workflow, or `gh workflow run deploy-web.yml`).
