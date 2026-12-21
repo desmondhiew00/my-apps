@@ -12,5 +12,5 @@
 		"skipLibCheck": true,
 		"noEmit": true
 	},
-	"include": ["worker", "test", "vite.config.ts", "vitest.config.ts"]
+	"include": ["worker", "test", "shared", "vite.config.ts", "vitest.config.ts"]
 }

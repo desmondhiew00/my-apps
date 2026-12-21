@@ -17,6 +17,8 @@
     "@simplewebauthn/browser": "^14.2.0",
     "@simplewebauthn/server": "^14.2.1",
     "@tanstack/react-router": "^1.171.0",
+    "dexie": "^4.4.7",
+    "dexie-react-hooks": "^4.4.0",
     "hono": "^5.0.3",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
@@ -29,6 +31,7 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
     "@vitejs/plugin-react": "^6.3.1",
+    "fake-indexeddb": "^6.2.9",
     "tailwindcss": "^4.3.3",
     "typescript": "6.0.3",
     "vite": "^8.4.4",

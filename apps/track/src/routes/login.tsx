@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { signIn } from "../lib/auth";
+import { passkeyError, signIn } from "../lib/auth";
 
 export const Route = createFileRoute("/login")({ component: Login });
 
@@ -16,7 +16,7 @@ function Login() {
 			await signIn();
 			navigate({ to: "/today" });
 		} catch (e) {
-			setError((e as Error).message);
+			setError(passkeyError(e));
 		} finally {
 			setBusy(false);
 		}

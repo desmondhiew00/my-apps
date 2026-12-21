@@ -1,0 +1,114 @@
+// Row shapes shared by the client (Dexie) and the Worker (D1). Booleans are 0/1 so they
+// index in IndexedDB and map directly to SQLite. `updatedAt` drives last-write-wins.
+
+type Flag = 0 | 1;
+
+type Base = { id: string; createdAt: number; updatedAt: number; deleted: Flag };
+
+export type Group = Base & { name: string; emoji: string; sort: number; archived: Flag };
+
+export type Preset = Base & {
+	groupId: string;
+	name: string;
+	color: string;
+	icon: string;
+	defaultMin: number;
+	/** 0=Sun..6=Sat */
+	days: number[];
+	/** Markdown template copied into new entries. */
+	note: string;
+	sort: number;
+	archived: Flag;
+};
+
+export type Entry = Base & {
+	presetId: string;
+	/** name/color copied from the preset so history survives renames. */
+	name: string;
+	color: string;
+	/** YYYY-MM-DD, device-local date. */
+	date: string;
+	minutes: number;
+	note: string;
+};
+
+export type Tables = { groups: Group; presets: Preset; entries: Entry };
+export type TableName = keyof Tables;
+export type AnyRow = Tables[TableName];
+export const TABLES = ["groups", "presets", "entries"] as const satisfies TableName[];
+
+export type SyncPayload = { [K in TableName]?: Tables[K][] };
+export type PullResponse = { cursor: number } & { [K in TableName]: Tables[K][] };
+
+/** Column order for SQL; also acts as the allow-list of fields the server stores. */
+export const COLUMNS: { [K in TableName]: (keyof Tables[K])[] } = {
+	groups: ["id", "name", "emoji", "sort", "archived", "deleted", "createdAt", "updatedAt"],
+	presets: [
+		"id",
+		"groupId",
+		"name",
+		"color",
+		"icon",
+		"defaultMin",
+		"days",
+		"note",
+		"sort",
+		"archived",
+		"deleted",
+		"createdAt",
+		"updatedAt",
+	],
+	entries: [
+		"id",
+		"presetId",
+		"name",
+		"color",
+		"date",
+		"minutes",
+		"note",
+		"deleted",
+		"createdAt",
+		"updatedAt",
+	],
+};
+
+export const MAX_NOTE = 20_000;
+export const MAX_PUSH_ROWS = 500;
+
+// biome-ignore lint/suspicious/noExplicitAny: validating untrusted input
+type R = any;
+const str = (v: unknown, max: number) => typeof v === "string" && v.length <= max;
+const id = (v: unknown) => str(v, 64) && (v as string).length > 0;
+const int = (v: unknown, min: number, max: number) =>
+	Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+const flag = (v: unknown) => v === 0 || v === 1;
+const ts = (v: unknown) => int(v, 0, 8.64e15);
+const color = (v: unknown) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
+const base = (r: R) => id(r.id) && ts(r.createdAt) && ts(r.updatedAt) && flag(r.deleted);
+
+export const isValid: { [K in TableName]: (r: R) => r is Tables[K] } = {
+	groups: (r): r is Group =>
+		base(r) && str(r.name, 50) && str(r.emoji, 16) && int(r.sort, -1e9, 1e9) && flag(r.archived),
+	presets: (r): r is Preset =>
+		base(r) &&
+		id(r.groupId) &&
+		str(r.name, 50) &&
+		color(r.color) &&
+		str(r.icon, 16) &&
+		int(r.defaultMin, 0, 1440) &&
+		Array.isArray(r.days) &&
+		r.days.length <= 7 &&
+		r.days.every((d: unknown) => int(d, 0, 6)) &&
+		str(r.note, MAX_NOTE) &&
+		int(r.sort, -1e9, 1e9) &&
+		flag(r.archived),
+	entries: (r): r is Entry =>
+		base(r) &&
+		id(r.presetId) &&
+		str(r.name, 50) &&
+		color(r.color) &&
+		typeof r.date === "string" &&
+		/^\d{4}-\d{2}-\d{2}$/.test(r.date) &&
+		int(r.minutes, 0, 1440) &&
+		str(r.note, MAX_NOTE),
+};

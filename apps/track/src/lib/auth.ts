@@ -1,5 +1,6 @@
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
 import { api } from "./api";
+import { wipeLocal } from "./db";
 
 // Local flag so the app opens offline; the server session is checked when syncing.
 const KEY = "track.signedIn";
@@ -38,7 +39,18 @@ export async function signIn() {
 	markSignedIn();
 }
 
+/** Explicit sign-out also wipes local data (an expired session does not). */
 export async function signOut(everywhere = false) {
 	await api(everywhere ? "/auth/logout-all" : "/auth/logout", { body: {} });
 	markSignedOut();
+	await wipeLocal();
+}
+
+/** Turns WebAuthn's terse errors into something actionable. */
+export function passkeyError(e: unknown) {
+	const err = e as Error;
+	if (err.name === "NotAllowedError")
+		return "Cancelled, or no passkey available on this device. Try “iPhone, iPad or Android device” to scan a QR code with your phone.";
+	if (err.name === "InvalidStateError") return "This device already has a passkey for Track.";
+	return err.message;
 }

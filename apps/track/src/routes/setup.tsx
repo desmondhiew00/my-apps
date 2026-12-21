@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { deviceName, registerPasskey } from "../lib/auth";
+import { deviceName, passkeyError, registerPasskey } from "../lib/auth";
 
 // Enroll a passkey with the SETUP_TOKEN secret: first-time setup, or recovery after losing all passkeys.
 export const Route = createFileRoute("/setup")({
@@ -24,7 +24,7 @@ function Setup() {
 			await registerPasskey(name, token);
 			navigate({ to: "/today", replace: true });
 		} catch (e) {
-			setError((e as Error).message);
+			setError(passkeyError(e));
 		} finally {
 			setBusy(false);
 		}

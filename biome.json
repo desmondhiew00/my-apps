@@ -3,7 +3,7 @@
 	"vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
 	"files": {
 		"includes": [
-			"apps/*/{src,worker,test}/**/*.{ts,tsx,css}",
+			"apps/*/{src,worker,test,shared}/**/*.{ts,tsx,css}",
 			"apps/*/*.{mjs,ts}",
 			"!**/routeTree.gen.ts",
 			"!**/worker-configuration.d.ts"

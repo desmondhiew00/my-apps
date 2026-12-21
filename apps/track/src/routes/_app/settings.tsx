@@ -1,7 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
+import { SyncStatus } from "../../components/SyncStatus";
 import { ApiError, api } from "../../lib/api";
-import { deviceName, markSignedOut, registerPasskey, signOut } from "../../lib/auth";
+import { deviceName, markSignedOut, passkeyError, registerPasskey, signOut } from "../../lib/auth";
+import { db } from "../../lib/db";
+import { requestSync } from "../../lib/sync";
 
 export const Route = createFileRoute("/_app/settings")({ component: Settings });
 
@@ -22,7 +25,7 @@ function Settings() {
 			await fn();
 		} catch (e) {
 			if (e instanceof ApiError && e.status === 401) setExpired(true);
-			else setError((e as Error).message);
+			else setError(passkeyError(e));
 		}
 	}, []);
 
@@ -54,13 +57,17 @@ function Settings() {
 			await registerPasskey(deviceName());
 			await load();
 		});
-	const leave = (everywhere: boolean) => {
-		if (everywhere && !confirm("Sign out on all devices?")) return;
+	const leave = (everywhere: boolean) =>
 		run(async () => {
+			const pending = await db.outbox.count();
+			const warning = pending ? `${pending} change(s) haven't synced yet and will be lost. ` : "";
+			const question = everywhere
+				? "Sign out on all devices? This device's local data will be cleared."
+				: "Sign out? Local data on this device will be cleared.";
+			if (!confirm(warning + question)) return;
 			await signOut(everywhere);
 			navigate({ to: "/login" });
 		});
-	};
 
 	return (
 		<>
@@ -75,6 +82,14 @@ function Settings() {
 				</div>
 			)}
 			{error && <p className="mt-4 text-sm text-danger">{error}</p>}
+
+			<h2 className="mt-6 mb-1 px-4 text-xs text-label-2 uppercase">Sync</h2>
+			<div className="flex min-h-11 items-center justify-between rounded-xl bg-cell px-4">
+				<SyncStatus showLabel />
+				<button type="button" onClick={() => requestSync()} className="min-h-11 text-accent">
+					Sync now
+				</button>
+			</div>
 
 			<h2 className="mt-6 mb-1 px-4 text-xs text-label-2 uppercase">Passkeys</h2>
 			<ul className="divide-y divide-separator overflow-hidden rounded-xl bg-cell">
