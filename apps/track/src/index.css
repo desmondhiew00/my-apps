@@ -10,6 +10,10 @@
 	--color-label-2: light-dark(#3c3c4399, #ebebf599);
 	--color-accent: light-dark(#007aff, #0a84ff);
 	--color-danger: light-dark(#ff3b30, #ff453a);
+	/* macOS Sequoia sidebar vibrancy + selection fills */
+	--color-sidebar: light-dark(#e8e8edd9, #232325d9);
+	--color-fill: light-dark(#0000000d, #ffffff12);
+	--color-fill-2: light-dark(#0000001a, #ffffff21);
 }
 
 :root {

@@ -3,6 +3,20 @@ import { formatMinutes, minutesBetween } from "../lib/dates";
 const CHIPS = [0, 10, 15, 20, 30, 45, 60, 90];
 const clamp = (n: number) => Math.min(1440, Math.max(0, Math.round(n)));
 
+/** SVG, not a "−"/"+" glyph: font metrics push text off-centre. */
+const Sign = ({ d }: { d: string }) => (
+	<svg
+		viewBox="0 0 24 24"
+		className="size-6"
+		stroke="currentColor"
+		strokeWidth={2.2}
+		strokeLinecap="round"
+		aria-hidden
+	>
+		<path d={d} />
+	</svg>
+);
+
 export function DurationPicker({
 	value,
 	onChange,
@@ -10,7 +24,7 @@ export function DurationPicker({
 	value: number;
 	onChange: (min: number) => void;
 }) {
-	const step = "grid size-12 place-items-center rounded-full bg-bg text-2xl text-accent";
+	const step = "grid size-12 place-items-center rounded-full bg-bg text-accent";
 	return (
 		<div className="p-4">
 			<div className="flex items-center justify-between">
@@ -20,7 +34,7 @@ export function DurationPicker({
 					onClick={() => onChange(clamp(value - 5))}
 					aria-label="Minus 5 minutes"
 				>
-					−
+					<Sign d="M5 12h14" />
 				</button>
 				<label className="flex flex-col items-center">
 					<input
@@ -45,7 +59,7 @@ export function DurationPicker({
 					onClick={() => onChange(clamp(value + 5))}
 					aria-label="Plus 5 minutes"
 				>
-					+
+					<Sign d="M12 5v14M5 12h14" />
 				</button>
 			</div>
 			<div className="mt-4 flex flex-wrap justify-center gap-2">

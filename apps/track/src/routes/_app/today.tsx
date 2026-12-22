@@ -94,9 +94,19 @@ function Today() {
 				type="button"
 				onClick={() => setSheet({})}
 				aria-label="Log activity"
-				className="fixed right-5 bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-30 grid size-14 place-items-center rounded-full bg-accent text-3xl text-white shadow-lg md:bottom-8"
+				className="fixed right-5 bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-30 grid size-14 place-items-center rounded-full bg-accent text-white shadow-lg md:bottom-8"
 			>
-				+
+				{/* SVG, not a "+" glyph: font metrics push text off-centre. */}
+				<svg
+					viewBox="0 0 24 24"
+					className="size-7"
+					stroke="currentColor"
+					strokeWidth={2.2}
+					strokeLinecap="round"
+					aria-hidden
+				>
+					<path d="M12 5v14M5 12h14" />
+				</svg>
 			</button>
 
 			<AddEntrySheet
