@@ -2,8 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Note } from "../../../components/Note";
 import { BackHeader, CellButton, inputClass, Section } from "../../../components/ui";
 import { WeekdayPicker } from "../../../components/WeekdayPicker";
-import { countEntries, deletePreset } from "../../../lib/actions";
-import { update as updateRow } from "../../../lib/db";
+import { countEntries, deletePreset, updatePreset } from "../../../lib/actions";
 import { useGroups, usePreset } from "../../../lib/queries";
 
 export const Route = createFileRoute("/_app/settings/presets/$presetId")({ component: PresetPage });
@@ -33,7 +32,7 @@ function PresetPage() {
 	if (preset.deleted)
 		return <BackHeader title="Activity deleted" onBack={() => navigate({ to: "/settings" })} />;
 
-	const update = (patch: Partial<typeof preset>) => updateRow("presets", preset.id, patch);
+	const update = (patch: Partial<typeof preset>) => updatePreset(preset.id, patch);
 
 	const remove = async () => {
 		const n = await countEntries([preset.id]);

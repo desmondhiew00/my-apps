@@ -39,6 +39,17 @@ export async function createPreset(groupId: string, patch: Partial<Preset> = {})
 	});
 }
 
+/** Updates a preset; name/color edits carry over to its logged entries. */
+export async function updatePreset(id: string, patch: Partial<Preset>) {
+	await update("presets", id, patch);
+	const { name, color } = patch;
+	if (name === undefined && color === undefined) return;
+	const entries = await db.entries.where("presetId").equals(id).toArray();
+	for (const e of entries)
+		if (!e.deleted)
+			await update("entries", e.id, { ...(name && { name }), ...(color && { color }) });
+}
+
 /** Swaps an item with its neighbour in the given direction. */
 export async function move<T extends "groups" | "presets">(
 	table: T,
