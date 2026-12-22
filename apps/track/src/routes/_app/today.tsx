@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { format } from "date-fns";
-import { useEffect, useState } from "react";
+import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { AddEntrySheet } from "../../components/AddEntrySheet";
 import { EntryList } from "../../components/EntryList";
 import { GroupSwitcher } from "../../components/GroupSwitcher";
@@ -126,8 +126,10 @@ function Today() {
 			<h2 className="mt-6 mb-1 px-4 text-xs text-label-2 uppercase">Logged</h2>
 			<EntryList entries={entries} empty="Nothing logged yet today." />
 
-			<button
-				type="button"
+			{/* Room to scroll the last row out from under the + button. */}
+			<div className="h-20" />
+
+			<DraggableFab
 				onClick={() => setSheet({})}
 				aria-label="Log activity"
 				className="fixed right-5 bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-30 grid size-14 place-items-center rounded-full bg-accent text-white shadow-lg md:bottom-8"
@@ -143,7 +145,7 @@ function Today() {
 				>
 					<path d="M12 5v14M5 12h14" />
 				</svg>
-			</button>
+			</DraggableFab>
 
 			<AddEntrySheet
 				open={sheet !== null}
@@ -152,5 +154,57 @@ function Today() {
 				groupId={group?.id}
 			/>
 		</>
+	);
+}
+
+const FAB_KEY = "track:fab";
+
+/** Button that can be dragged out of the way; its offset is remembered per device. */
+function DraggableFab({ onClick, style, ...props }: ComponentProps<"button">) {
+	const [pos, setPos] = useState<{ x: number; y: number }>(() => {
+		try {
+			return JSON.parse(localStorage.getItem(FAB_KEY) ?? "") ?? { x: 0, y: 0 };
+		} catch {
+			return { x: 0, y: 0 };
+		}
+	});
+	const drag = useRef<{ px: number; py: number; x: number; y: number; moved: boolean } | null>(
+		null,
+	);
+
+	return (
+		<button
+			type="button"
+			{...props}
+			style={{ ...style, transform: `translate(${pos.x}px, ${pos.y}px)`, touchAction: "none" }}
+			onPointerDown={(e) => {
+				e.currentTarget.setPointerCapture(e.pointerId);
+				drag.current = { px: e.clientX, py: e.clientY, ...pos, moved: false };
+			}}
+			onPointerMove={(e) => {
+				const d = drag.current;
+				if (!d) return;
+				const dx = e.clientX - d.px;
+				const dy = e.clientY - d.py;
+				if (!d.moved && Math.hypot(dx, dy) < 6) return;
+				d.moved = true;
+				// Keep it on screen: the button rests near the bottom-right corner.
+				const r = e.currentTarget.getBoundingClientRect();
+				const baseX = r.left - pos.x;
+				const baseY = r.top - pos.y;
+				setPos({
+					x: Math.min(0, Math.max(-baseX + 8, d.x + dx)),
+					y: Math.min(0, Math.max(-baseY + 8, d.y + dy)),
+				});
+			}}
+			onPointerUp={() => {
+				if (drag.current?.moved) localStorage.setItem(FAB_KEY, JSON.stringify(pos));
+			}}
+			onClick={(e) => {
+				const moved = drag.current?.moved;
+				drag.current = null;
+				if (!moved) onClick?.(e);
+			}}
+		/>
 	);
 }

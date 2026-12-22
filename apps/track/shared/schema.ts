@@ -46,6 +46,10 @@ export type Todo = Base & {
 	presetId: string;
 	/** Entry created by checking it, removed again on uncheck; "" = none. */
 	entryId: string;
+	/** Optional; "" or missing (older rows) = not set. */
+	note?: string;
+	/** Address, place name or maps URL; opened in Google Maps. */
+	place?: string;
 };
 
 export type Tables = { groups: Group; presets: Preset; entries: Entry; todos: Todo };
@@ -96,6 +100,8 @@ export const COLUMNS: { [K in TableName]: (keyof Tables[K])[] } = {
 		"done",
 		"presetId",
 		"entryId",
+		"note",
+		"place",
 		"deleted",
 		"createdAt",
 		"updatedAt",
@@ -115,6 +121,7 @@ const flag = (v: unknown) => v === 0 || v === 1;
 const ts = (v: unknown) => int(v, 0, 8.64e15);
 const time = (v: unknown) =>
 	v === undefined || v === "" || (typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v));
+const opt = (v: unknown, max: number) => v === undefined || str(v, max);
 const date = (v: unknown) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const color = (v: unknown) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
 const base = (r: R) => id(r.id) && ts(r.createdAt) && ts(r.updatedAt) && flag(r.deleted);
@@ -152,5 +159,7 @@ export const isValid: { [K in TableName]: (r: R) => r is Tables[K] } = {
 		str(r.text, 500) &&
 		flag(r.done) &&
 		str(r.presetId, 64) &&
-		str(r.entryId, 64),
+		str(r.entryId, 64) &&
+		opt(r.note, MAX_NOTE) &&
+		opt(r.place, 2000),
 };

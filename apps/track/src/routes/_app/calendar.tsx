@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { AddEntrySheet } from "../../components/AddEntrySheet";
 import { EntryList } from "../../components/EntryList";
 import { ALL, GroupSwitcher } from "../../components/GroupSwitcher";
+import { TodoList } from "../../components/TodoList";
 import { formatMinutes, monthGrid, parseDate, shiftMonth, todayStr } from "../../lib/dates";
 import { useActiveGroup, useEntriesBetween, usePresetMap } from "../../lib/queries";
 import { intensity, isAchieved, totalsByDate } from "../../lib/stats";
@@ -50,6 +51,8 @@ function Calendar() {
 		.sort((a, b) => a.sort - b.sort);
 
 	const [adding, setAdding] = useState(false);
+	// Todos belong to one group; "All" shows the active group's.
+	const todoGroup = scope === ALL ? active?.id : scope;
 
 	// Horizontal swipe changes month.
 	const touch = useRef<{ x: number; y: number } | null>(null);
@@ -169,6 +172,12 @@ function Calendar() {
 					})}
 				</div>
 			</div>
+
+			{day && todoGroup && (
+				<div className="mt-6">
+					<TodoList groupId={todoGroup} today={today} date={day} />
+				</div>
+			)}
 
 			{day && (
 				<section className="mt-6">

@@ -65,6 +65,8 @@ const todo = (o: Partial<Todo> = {}): Todo => ({
 	done: 1,
 	presetId: "p1",
 	entryId: "e1",
+	note: "",
+	place: "Tokyo Tower",
 	deleted: 0,
 	createdAt: 1,
 	updatedAt: 100,

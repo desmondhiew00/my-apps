@@ -134,3 +134,9 @@ export async function moveUnfinished(groupId: string, date: string) {
 	for (const t of open) await update("todos", t.id, { date });
 	return open.length;
 }
+
+/** Google Maps link for a todo's place: pasted http(s) links open as-is, anything else is searched. */
+export const mapsUrl = (place: string) =>
+	/^https?:\/\//i.test(place)
+		? place
+		: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;

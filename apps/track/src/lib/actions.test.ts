@@ -1,6 +1,13 @@
 import { afterEach, expect, it } from "vitest";
 import type { Entry, Todo } from "../../shared/schema";
-import { addTodo, createPreset, moveUnfinished, toggleTodo, updatePreset } from "./actions";
+import {
+	addTodo,
+	createPreset,
+	mapsUrl,
+	moveUnfinished,
+	toggleTodo,
+	updatePreset,
+} from "./actions";
 import { db, save, wipeLocal } from "./db";
 
 afterEach(wipeLocal);
@@ -58,4 +65,12 @@ it("moveUnfinished brings earlier open todos of the group to the date", async ()
 	expect((await db.todos.get(old.id))?.date).toBe("2026-12-22");
 	expect((await db.todos.get(doneOld.id))?.date).toBe("2026-12-20");
 	expect((await db.todos.get(other.id))?.date).toBe("2026-12-20");
+});
+
+it("mapsUrl keeps http(s) links and searches anything else", () => {
+	expect(mapsUrl("https://maps.app.goo.gl/abc")).toBe("https://maps.app.goo.gl/abc");
+	expect(mapsUrl("Tokyo Tower")).toBe(
+		"https://www.google.com/maps/search/?api=1&query=Tokyo%20Tower",
+	);
+	expect(mapsUrl("javascript:alert(1)")).toMatch(/^https:\/\/www\.google\.com\/maps\//);
 });

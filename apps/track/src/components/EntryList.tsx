@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
 import type { Entry } from "../../shared/schema";
-import { formatMinutes, minutesBetween, todayStr } from "../lib/dates";
+import { formatMinutes, minutesBetween, parseDate, todayStr } from "../lib/dates";
 import { update } from "../lib/db";
 import { usePresetMap } from "../lib/queries";
 import { taskCounts } from "../lib/tasks";
@@ -28,6 +28,12 @@ export function EntryList({ entries, empty }: { entries: Entry[] | undefined; em
 							<span className="size-3 shrink-0 rounded-full" style={{ background: e.color }} />
 							<span className="min-w-0 flex-1">
 								<span className="block truncate">{`${icon} ${e.name}`.trim()}</span>
+								<span className="block truncate text-xs text-label-2 tabular-nums">
+									{format(parseDate(e.date), "EEE d MMM")} ·{" "}
+									{e.timeFrom
+										? `${e.timeFrom}${e.timeTo ? `–${e.timeTo}` : running ? "–now" : ""}`
+										: `logged ${format(e.createdAt, "HH:mm")}`}
+								</span>
 								{!t.total && e.note.trim() && (
 									<span className="block truncate text-xs text-label-2">
 										{e.note.split("\n")[0]}
@@ -43,15 +49,9 @@ export function EntryList({ entries, empty }: { entries: Entry[] | undefined; em
 									{t.done}/{t.total}
 								</span>
 							)}
-							<span className="text-right text-label-2 tabular-nums">
-								{e.minutes > 0 && <span className="block">{formatMinutes(e.minutes)}</span>}
-								{e.timeFrom && (
-									<span className="block text-xs">
-										{e.timeFrom}
-										{e.timeTo ? `–${e.timeTo}` : running && "–now"}
-									</span>
-								)}
-							</span>
+							{e.minutes > 0 && (
+								<span className="text-label-2 tabular-nums">{formatMinutes(e.minutes)}</span>
+							)}
 						</Link>
 						{running && (
 							<button
