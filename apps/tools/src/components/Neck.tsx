@@ -8,6 +8,7 @@ const END = 1578;
 const TOP = 30;
 const GAP = 46;
 const BOARD_H = 36 + GAP * 5;
+const EDGE = 12;
 const H = TOP + BOARD_H + 50;
 const SCALE = (END - NUT) / 0.75;
 const GAUGE = [1.3, 1.7, 2.2, 2.9, 3.5, 4.2];
@@ -76,7 +77,7 @@ export function Neck({ spot, view, onSpot }: Props) {
 					<text
 						key={f}
 						x={cellX(f)}
-						y={TOP + BOARD_H + 28}
+						y={TOP + BOARD_H + EDGE + 24}
 						fontSize={15}
 						textAnchor="middle"
 						fill={f % 12 === 0 && f ? "#6fd3e0" : "#87a3af"}
@@ -134,6 +135,19 @@ const Board = memo(function Board() {
 					<Inlay f={f} y={TOP + 18 + 4.5 * GAP} />
 				</g>
 			))}
+			{/* Neck edge facing the player, with side-marker dots */}
+			<rect x={NUT} y={TOP + BOARD_H} width={boardEnd - NUT} height={EDGE} fill="#1c110a" />
+			{[3, 5, 7, 9, 12, 15, 17, 19, 21, 24].map((f) =>
+				(f % 12 === 0 ? [-5, 5] : [0]).map((dx) => (
+					<circle
+						key={`${f}${dx}`}
+						cx={cellX(f) + dx}
+						cy={TOP + BOARD_H + EDGE / 2}
+						r={3}
+						fill="url(#pearl)"
+					/>
+				)),
+			)}
 			{range(FRETS).map((i) => {
 				const x = fretX(i + 1);
 				return (
