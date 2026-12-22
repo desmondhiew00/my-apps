@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { formatMinutes } from "../lib/dates";
+import { splitNote } from "../lib/tasks";
 
 /** iOS-style grouped list section. */
 export function Section({
@@ -196,6 +197,80 @@ export function ProgressIcon({ done, total, what }: { done: number; total: numbe
 					/>
 				)}
 			</svg>
+		</span>
+	);
+}
+
+const Glyph = ({ className, children }: { className: string; children: ReactNode }) => (
+	<svg
+		viewBox="0 0 24 24"
+		className={className}
+		fill="none"
+		stroke="currentColor"
+		strokeWidth={2}
+		strokeLinecap="round"
+		strokeLinejoin="round"
+		aria-hidden
+	>
+		{children}
+	</svg>
+);
+
+export const LinkIcon = ({ className }: { className: string }) => (
+	<Glyph className={className}>
+		<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
+		<path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
+	</Glyph>
+);
+
+/**
+ * Small hints that a note has something inside, so it isn't forgotten: checklist progress,
+ * link count and a note mark (with its first line when `text`).
+ */
+export function NoteBadges({ md, text = false }: { md: string | undefined; text?: boolean }) {
+	if (!md?.trim()) return null;
+	const { items, links, text: body } = splitNote(md);
+	const done = items.filter((i) => i.done).length;
+	const icon = "size-3.5 shrink-0";
+	return (
+		<span className="flex min-w-0 items-center gap-2 text-xs text-label-2 tabular-nums">
+			{items.length > 0 && (
+				<span
+					className={`flex shrink-0 items-center gap-0.5 ${done === items.length ? "text-success" : ""}`}
+					role="img"
+					aria-label={`Checklist ${done} of ${items.length}`}
+				>
+					<Glyph className={icon}>
+						<rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+						<path d="m8 12 3 3 5-6" />
+					</Glyph>
+					<span aria-hidden>
+						{done}/{items.length}
+					</span>
+				</span>
+			)}
+			{links.length > 0 && (
+				<span
+					className="flex shrink-0 items-center gap-0.5"
+					role="img"
+					aria-label={`${links.length} link${links.length > 1 ? "s" : ""}`}
+				>
+					<LinkIcon className={icon} />
+					{links.length > 1 && <span aria-hidden>{links.length}</span>}
+				</span>
+			)}
+			{body && (
+				<span className="flex min-w-0 items-center gap-1" role="img" aria-label="Has a note">
+					<Glyph className={icon}>
+						<path d="M5 6h14M5 12h14M5 18h9" />
+					</Glyph>
+					{text && (
+						<span className="truncate" aria-hidden>
+							{body.split("\n")[0]}
+						</span>
+					)}
+				</span>
+			)}
 		</span>
 	);
 }

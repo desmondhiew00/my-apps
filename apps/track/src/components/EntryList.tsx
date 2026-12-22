@@ -5,8 +5,7 @@ import { endEntry, isRunning } from "../lib/actions";
 import { formatMinutes, parseDate } from "../lib/dates";
 import { usePresetMap } from "../lib/queries";
 import { formatNumber } from "../lib/stats";
-import { notePreview } from "../lib/tasks";
-import { Badge } from "./ui";
+import { Badge, NoteBadges } from "./ui";
 
 /** Logged entries; tap opens the entry (checklist, duration, delete). */
 export function EntryList({
@@ -25,7 +24,6 @@ export function EntryList({
 	return (
 		<ul className="divide-y divide-separator overflow-hidden rounded-2xl bg-cell">
 			{entries.map((e) => {
-				const preview = notePreview(e.note);
 				const p = presets?.get(e.presetId);
 				const running = isRunning(e);
 				const details = [
@@ -53,11 +51,7 @@ export function EntryList({
 							/>
 							<span className="min-w-0 flex-1">
 								<span className="block truncate font-medium">{e.name}</span>
-								{preview && (
-									<span className="block truncate text-xs text-label-2 tabular-nums">
-										{preview}
-									</span>
-								)}
+								<NoteBadges md={e.note} text />
 							</span>
 							<span className="shrink-0 text-right">
 								{details && (

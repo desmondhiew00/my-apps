@@ -5,10 +5,9 @@ import { addTodo, mapsUrl, toggleTodo } from "../lib/actions";
 import { parseDate, toDateStr } from "../lib/dates";
 import { remove, update } from "../lib/db";
 import { usePresetMap, usePresets, useTodos } from "../lib/queries";
-import { notePreview } from "../lib/tasks";
 import { Note } from "./Note";
 import { Sheet } from "./Sheet";
-import { inputClass, ProgressIcon, SectionTitle, sortRowClass } from "./ui";
+import { inputClass, NoteBadges, ProgressIcon, SectionTitle, sortRowClass } from "./ui";
 
 /**
  * Day plan for one group: Today, or Tomorrow for planning the night before.
@@ -115,9 +114,7 @@ export function TodoList({
 										{p.defaultMin ? ` · ${p.defaultMin}m` : ""}
 									</span>
 								)}
-								{t.note && (
-									<span className="block truncate text-xs text-label-2">{notePreview(t.note)}</span>
-								)}
+								<NoteBadges md={t.note} text />
 							</button>
 							{t.place && (
 								<a

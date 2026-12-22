@@ -7,7 +7,14 @@ import { GroupSwitcher } from "../../components/GroupSwitcher";
 import { Sheet } from "../../components/Sheet";
 import { SyncStatus } from "../../components/SyncStatus";
 import { TodoList } from "../../components/TodoList";
-import { Badge, DayHeader, daySummary, ProgressIcon, SectionTitle } from "../../components/ui";
+import {
+	Badge,
+	DayHeader,
+	daySummary,
+	NoteBadges,
+	ProgressIcon,
+	SectionTitle,
+} from "../../components/ui";
 import { endEntry, isRunning, logNow, startNow } from "../../lib/actions";
 import { formatMinutes, parseDate, todayStr, weekdayOf } from "../../lib/dates";
 import { useActiveGroup, useEntriesOn, usePresetMap, usePresets } from "../../lib/queries";
@@ -232,6 +239,10 @@ function Tile({
 			<Badge icon={p.icon} name={p.name} color={p.color} className="size-12 text-2xl" />
 			<span className="w-full truncate text-sm font-medium">{p.name}</span>
 			<span className="-mt-1.5 text-xs text-label-2 tabular-nums">{detail}</span>
+			{/* Today's latest log of it once logged (its ticks), else the activity's template. */}
+			<span className="absolute top-2.5 left-2.5">
+				<NoteBadges md={logged[0]?.note ?? p.note} />
+			</span>
 			{(running || logged.length > 0) && (
 				<span
 					className="absolute top-2 right-2 grid size-5 place-items-center rounded-full bg-accent text-[11px] text-white"

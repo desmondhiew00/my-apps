@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { joinNote, linkParts, type NoteParts, splitNote, toLink } from "../lib/tasks";
-import { inputClass, Section, sortRowClass } from "./ui";
+import { inputClass, LinkIcon, Section, sortRowClass } from "./ui";
 
 const X = ({ label, onClick }: { label: string; onClick: () => void }) => (
 	<button
@@ -11,23 +11,6 @@ const X = ({ label, onClick }: { label: string; onClick: () => void }) => (
 	>
 		×
 	</button>
-);
-
-/** Chain-link glyph for link rows. */
-const LinkIcon = ({ className }: { className: string }) => (
-	<svg
-		viewBox="0 0 24 24"
-		className={`size-[18px] ${className}`}
-		fill="none"
-		stroke="currentColor"
-		strokeWidth={2}
-		strokeLinecap="round"
-		strokeLinejoin="round"
-		aria-hidden
-	>
-		<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
-		<path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
-	</svg>
 );
 
 /** SVG, not a "+" glyph: font metrics push text off-centre. */
@@ -189,7 +172,7 @@ export function Note({
 								rel="noopener noreferrer"
 								className="flex min-h-11 min-w-0 flex-1 items-center gap-3 pl-3.5 text-accent hover:bg-transparent"
 							>
-								<LinkIcon className="shrink-0 text-label-2" />
+								<LinkIcon className="size-[18px] shrink-0 text-label-2" />
 								<span className="truncate">{label}</span>
 							</a>
 							<X
@@ -202,7 +185,7 @@ export function Note({
 				<AddRow
 					placeholder={parts.links.length ? "Add another link" : "Paste a link"}
 					inputMode="url"
-					icon={<LinkIcon className="" />}
+					icon={<LinkIcon className="size-[18px]" />}
 					invalidHint="Not a web link. Try something like example.com/page"
 					onAdd={(typed) => {
 						const link = toLink(typed);
