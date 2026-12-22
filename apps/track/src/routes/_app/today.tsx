@@ -46,8 +46,6 @@ function Today() {
 	const running = entriesAll?.filter(isRunning) ?? [];
 	const wd = weekdayOf(today);
 	const routine = presets?.filter((p) => p.days.includes(wd)) ?? [];
-	// Routine first, then the rest; each keeps the user's order.
-	const tiles = presets && [...routine, ...presets.filter((p) => !p.days.includes(wd))];
 	const routineDone = routine.filter((p) => entries?.some((e) => e.presetId === p.id)).length;
 
 	return (
@@ -82,7 +80,8 @@ function Today() {
 					)}
 				</SectionTitle>
 				<div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2.5">
-					{tiles?.map((p) => (
+					{/* Only today's routine; every other activity is under More. */}
+					{routine.map((p) => (
 						<Tile
 							key={p.id}
 							preset={p}
@@ -94,7 +93,7 @@ function Today() {
 					<button
 						type="button"
 						onClick={() => setSheet({})}
-						aria-label="Log something new"
+						aria-label="Log another activity"
 						className="flex flex-col items-center gap-1.5 rounded-2xl border-[1.5px] border-dashed border-label-2/40 px-1.5 py-3 hover:bg-fill"
 					>
 						<span className="grid size-12 place-items-center rounded-full bg-accent/12 text-accent">
@@ -109,8 +108,8 @@ function Today() {
 								<path d="M12 5v14M5 12h14" />
 							</svg>
 						</span>
-						<span className="text-sm font-medium">New</span>
-						<span className="-mt-1.5 text-xs text-label-2">something else</span>
+						<span className="text-sm font-medium">More</span>
+						<span className="-mt-1.5 text-xs text-label-2">other activities</span>
 					</button>
 				</div>
 				<p className="mt-1.5 px-1 text-xs text-label-2">
