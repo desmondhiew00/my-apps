@@ -1,6 +1,6 @@
 import { startOfWeek, subWeeks } from "date-fns";
-import type { Entry } from "../../shared/schema";
-import { parseDate, toDateStr } from "./dates";
+import type { Entry, Preset } from "../../shared/schema";
+import { parseDate, toDateStr, weekdayOf } from "./dates";
 
 export type DayTotal = { total: number; colors: string[] };
 
@@ -79,4 +79,20 @@ export function weeklyMinutes(entries: Entry[], today: string, weeks = 12) {
 		if (i !== undefined) buckets[i].minutes += e.minutes;
 	}
 	return buckets;
+}
+
+/**
+ * A day is achieved when at least one preset was scheduled for it and every scheduled one has an
+ * entry. Uses presets as they are now; presets created after the day don't count against it.
+ */
+export function isAchieved(date: string, presets: Preset[], entries: Entry[]) {
+	const wd = weekdayOf(date);
+	const due = presets.filter(
+		(p) =>
+			!p.deleted && !p.archived && p.days.includes(wd) && toDateStr(new Date(p.createdAt)) <= date,
+	);
+	const logged = new Set(
+		entries.filter((e) => e.date === date && !e.deleted).map((e) => e.presetId),
+	);
+	return due.length > 0 && due.every((p) => logged.has(p.id));
 }

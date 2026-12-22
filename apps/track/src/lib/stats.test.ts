@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { Entry } from "../../shared/schema";
-import { activityStats, intensity, periodRange, totalsByDate, weeklyMinutes } from "./stats";
+import type { Entry, Preset } from "../../shared/schema";
+import {
+	activityStats,
+	intensity,
+	isAchieved,
+	periodRange,
+	totalsByDate,
+	weeklyMinutes,
+} from "./stats";
 
 const e = (date: string, minutes: number, color = "#ff0000", presetId = "p"): Entry => ({
 	id: `${date}${minutes}${color}${presetId}`,
@@ -78,5 +85,53 @@ describe("weeklyMinutes", () => {
 			{ weekStart: "2026-12-14", minutes: 7 },
 			{ weekStart: "2026-12-21", minutes: 15 },
 		]);
+	});
+});
+
+describe("isAchieved", () => {
+	// 2026-12-21 is a Monday.
+	const p = (id: string, days: number[], extra: Partial<Preset> = {}): Preset => ({
+		id,
+		groupId: "g",
+		name: id,
+		color: "#ff0000",
+		icon: "",
+		defaultMin: 0,
+		days,
+		note: "",
+		sort: 0,
+		archived: 0,
+		deleted: 0,
+		createdAt: 0,
+		updatedAt: 0,
+		...extra,
+	});
+	const mon = "2026-12-21";
+	const presets = [p("a", [1]), p("b", [1, 2]), p("c", [2])];
+
+	it("needs every scheduled preset logged", () => {
+		expect(isAchieved(mon, presets, [e(mon, 10, "#ff0000", "a")])).toBe(false);
+		expect(isAchieved(mon, presets, [e(mon, 10, "#ff0000", "a"), e(mon, 0, "#ff0000", "b")])).toBe(
+			true,
+		);
+	});
+
+	it("is never achieved with nothing scheduled", () => {
+		expect(isAchieved("2026-12-20", presets, [])).toBe(false);
+	});
+
+	it("ignores archived, deleted and later-created presets", () => {
+		const later = new Date("2026-12-22T12:00:00").getTime();
+		const extra = [
+			p("x", [1], { archived: 1 }),
+			p("y", [1], { deleted: 1 }),
+			p("z", [1], { createdAt: later }),
+		];
+		const logged = [e(mon, 10, "#ff0000", "a"), e(mon, 10, "#ff0000", "b")];
+		expect(isAchieved(mon, [...presets, ...extra], logged)).toBe(true);
+	});
+
+	it("ignores entries on other days", () => {
+		expect(isAchieved(mon, [p("a", [1])], [e("2026-12-14", 10, "#ff0000", "a")])).toBe(false);
 	});
 });

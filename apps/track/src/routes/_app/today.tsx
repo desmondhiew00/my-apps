@@ -7,6 +7,7 @@ import { GroupSwitcher } from "../../components/GroupSwitcher";
 import { SyncStatus } from "../../components/SyncStatus";
 import { formatMinutes, todayStr, weekdayOf } from "../../lib/dates";
 import { useActiveGroup, useEntriesOn, usePresets } from "../../lib/queries";
+import { isAchieved } from "../../lib/stats";
 
 export const Route = createFileRoute("/_app/today")({ component: Today });
 
@@ -37,6 +38,7 @@ function Today() {
 	const total = entries?.reduce((s, e) => s + e.minutes, 0) ?? 0;
 	const wd = weekdayOf(today);
 	const scheduled = presets?.filter((p) => p.days.includes(wd));
+	const achieved = presets && entries && isAchieved(today, presets, entries);
 	const logged = (id: string) => {
 		const es = entries?.filter((e) => e.presetId === id) ?? [];
 		const min = es.reduce((s, e) => s + e.minutes, 0);
@@ -47,7 +49,14 @@ function Today() {
 		<>
 			<header className="mb-4">
 				<div className="flex items-center justify-between">
-					<p className="text-sm text-label-2">{format(new Date(), "EEEE, d MMM")}</p>
+					<div className="flex items-center gap-2">
+						<p className="text-sm text-label-2">{format(new Date(), "EEEE, d MMM")}</p>
+						{achieved && (
+							<span className="rounded-full bg-[#34c759] px-2 py-0.5 text-xs font-semibold text-white">
+								✓ All done
+							</span>
+						)}
+					</div>
 					<span className="md:hidden">
 						<SyncStatus />
 					</span>

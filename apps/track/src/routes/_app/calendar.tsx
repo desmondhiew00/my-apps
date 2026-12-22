@@ -6,7 +6,7 @@ import { EntryList } from "../../components/EntryList";
 import { ALL, GroupSwitcher } from "../../components/GroupSwitcher";
 import { formatMinutes, monthGrid, parseDate, shiftMonth, todayStr } from "../../lib/dates";
 import { useActiveGroup, useEntriesBetween, usePresetMap } from "../../lib/queries";
-import { intensity, totalsByDate } from "../../lib/stats";
+import { intensity, isAchieved, totalsByDate } from "../../lib/stats";
 
 // month/day/group/preset live in the URL so Back from an entry returns to the same view.
 type Search = { month?: string; day?: string; group?: string; preset?: string };
@@ -132,12 +132,13 @@ function Calendar() {
 						const t = totals.get(d);
 						const inMonth = d.startsWith(month);
 						const level = filterPreset ? intensity(t?.total ?? 0, max) : 0;
+						const achieved = !filterPreset && isAchieved(d, scopePresets, entries ?? []);
 						return (
 							<button
 								key={d}
 								type="button"
 								onClick={() => set({ day: d })}
-								aria-label={`${d}${t ? `, ${formatMinutes(t.total)}` : ""}`}
+								aria-label={`${d}${t ? `, ${formatMinutes(t.total)}` : ""}${achieved ? ", all done" : ""}`}
 								aria-pressed={d === day}
 								className={`relative flex aspect-square flex-col items-center justify-center rounded-lg ${
 									inMonth ? "" : "opacity-30"
@@ -150,7 +151,9 @@ function Calendar() {
 									/>
 								)}
 								<span
-									className={`relative text-sm tabular-nums ${d === today ? "font-bold text-accent" : ""}`}
+									className={`relative grid size-6 place-items-center rounded-full text-sm tabular-nums ${
+										achieved ? "bg-[#34c759] font-semibold text-white" : ""
+									} ${d === today ? (achieved ? "font-bold" : "font-bold text-accent") : ""}`}
 								>
 									{Number(d.slice(8))}
 								</span>

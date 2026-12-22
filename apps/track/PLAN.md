@@ -5,7 +5,8 @@ Personal PWA to log what I did each day (workout, guitar, etc.) with duration, s
 a calendar, and see total time per activity. Single user (me), used on iPhone/Android and
 Mac. Logging must take under 5 seconds. Must work offline.
 
-This is a LOG, not a to-do app: no checkboxes, no "missed" states, no reminders.
+This is a LOG, not a to-do app: no checkboxes, no "missed" states, no reminders. Wins only:
+a day where every scheduled activity was logged is marked achieved; other days look normal.
 
 Lives at `https://track.desmondhiew.com`, in the `my-apps` monorepo (`apps/track`).
 
