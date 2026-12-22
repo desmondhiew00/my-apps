@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
+import { format } from "date-fns";
 import type { Entry } from "../../shared/schema";
-import { formatMinutes } from "../lib/dates";
+import { formatMinutes, minutesBetween, todayStr } from "../lib/dates";
+import { update } from "../lib/db";
 import { usePresetMap } from "../lib/queries";
 import { taskCounts } from "../lib/tasks";
 
@@ -14,12 +16,14 @@ export function EntryList({ entries, empty }: { entries: Entry[] | undefined; em
 			{entries.map((e) => {
 				const t = taskCounts(e.note);
 				const icon = presets?.get(e.presetId)?.icon ?? "";
+				// Started today with no end yet: one tap stamps the end time.
+				const running = e.timeFrom && !e.timeTo && e.date === todayStr();
 				return (
-					<li key={e.id}>
+					<li key={e.id} className="flex items-center">
 						<Link
 							to="/entries/$entryId"
 							params={{ entryId: e.id }}
-							className="flex min-h-12 items-center gap-3 px-4"
+							className="flex min-h-12 min-w-0 flex-1 items-center gap-3 px-4"
 						>
 							<span className="size-3 shrink-0 rounded-full" style={{ background: e.color }} />
 							<span className="min-w-0 flex-1">
@@ -44,11 +48,26 @@ export function EntryList({ entries, empty }: { entries: Entry[] | undefined; em
 								{e.timeFrom && (
 									<span className="block text-xs">
 										{e.timeFrom}
-										{e.timeTo && `–${e.timeTo}`}
+										{e.timeTo ? `–${e.timeTo}` : running && "–now"}
 									</span>
 								)}
 							</span>
 						</Link>
+						{running && (
+							<button
+								type="button"
+								onClick={() => {
+									const timeTo = format(new Date(), "HH:mm");
+									update("entries", e.id, {
+										timeTo,
+										minutes: minutesBetween(e.timeFrom ?? "", timeTo),
+									});
+								}}
+								className="mr-3 min-h-9 shrink-0 cursor-pointer rounded-full bg-accent px-3 text-sm font-semibold text-white"
+							>
+								End
+							</button>
+						)}
 					</li>
 				);
 			})}
