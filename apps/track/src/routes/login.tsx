@@ -24,7 +24,7 @@ function Login() {
 
 	return (
 		<div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-6 text-center">
-			<h1 className="text-3xl font-bold">Track</h1>
+			<h1 className="font-serif text-[34px] font-bold">Track</h1>
 			<button
 				type="button"
 				disabled={busy}

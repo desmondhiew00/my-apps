@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { Entry, Preset } from "../../shared/schema";
 import {
 	activityStats,
+	facts,
 	intensity,
 	isAchieved,
+	onThisDay,
 	periodRange,
 	totalsByDate,
 	weeklyMinutes,
@@ -133,5 +135,31 @@ describe("isAchieved", () => {
 
 	it("ignores entries on other days", () => {
 		expect(isAchieved(mon, [p("a", [1])], [e("2026-12-14", 10, "#ff0000", "a")])).toBe(false);
+	});
+});
+
+describe("facts", () => {
+	it("lists activities most logged first with summed number and time", () => {
+		const run = (minutes: number, value: number) => ({
+			...e("2026-12-01", minutes, "#f00", "run"),
+			name: "Run",
+			id: `${minutes}${value}`,
+			value,
+		});
+		const out = facts(
+			[run(30, 5), run(20, 2.5), { ...e("2026-12-02", 0, "#f00", "read"), name: "Read" }],
+			(id) => (id === "run" ? "km" : ""),
+		);
+		expect(out.map((f) => f.text)).toEqual(["Run ×2 · 7.5 km · 50m", "Read ×1"]);
+	});
+});
+
+describe("onThisDay", () => {
+	it("goes back a week, a month and a year", () => {
+		expect(onThisDay("2026-03-31").map((d) => d.date)).toEqual([
+			"2026-03-24",
+			"2026-02-28",
+			"2025-03-31",
+		]);
 	});
 });

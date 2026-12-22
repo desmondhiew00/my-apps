@@ -113,10 +113,10 @@ function Settings() {
 
 	return (
 		<>
-			<h1 className="text-3xl font-bold">Settings</h1>
+			<h1 className="font-serif text-[34px] font-bold">Settings</h1>
 
 			{expired && (
-				<div className="mt-4 rounded-xl bg-cell p-4">
+				<div className="mt-4 rounded-2xl bg-cell p-4">
 					Session expired.{" "}
 					<Link
 						to="/login"
@@ -161,7 +161,7 @@ function Settings() {
 			</Section>
 
 			<h2 className="mt-6 mb-1 px-4 text-xs text-label-2 uppercase">Sync</h2>
-			<div className="flex min-h-11 items-center justify-between rounded-xl bg-cell px-4">
+			<div className="flex min-h-11 items-center justify-between rounded-2xl bg-cell px-4">
 				<SyncStatus showLabel />
 				<button
 					type="button"
@@ -173,14 +173,14 @@ function Settings() {
 			</div>
 
 			<h2 className="mt-6 mb-1 px-4 text-xs text-label-2 uppercase">Passkeys</h2>
-			<ul className="divide-y divide-separator overflow-hidden rounded-xl bg-cell">
+			<ul className="divide-y divide-separator overflow-hidden rounded-2xl bg-cell">
 				{passkeys === null && !expired && <li className={`${cell} text-label-2`}>Loading…</li>}
 				{passkeys?.map((p) => (
-					<li key={p.id} className="flex items-center gap-2 pr-2">
+					<li key={p.id} className={`gap-2 pr-2 ${sortRowClass}`}>
 						<button
 							type="button"
 							onClick={() => rename(p)}
-							className={`${cell} flex-1 flex-col !items-start py-2`}
+							className={`${cell} flex-1 flex-col !items-start py-2 hover:bg-transparent`}
 						>
 							<span>{p.name}</span>
 							<span className="text-xs text-label-2">
@@ -231,7 +231,7 @@ function Settings() {
 				</li>
 			</Section>
 
-			<ul className="mt-6 divide-y divide-separator overflow-hidden rounded-xl bg-cell">
+			<ul className="mt-6 divide-y divide-separator overflow-hidden rounded-2xl bg-cell">
 				<li>
 					<button type="button" onClick={() => leave(false)} className={`${cell} text-danger`}>
 						Sign out

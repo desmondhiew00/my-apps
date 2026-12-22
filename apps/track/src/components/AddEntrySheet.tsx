@@ -2,15 +2,15 @@ import { format } from "date-fns";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useState } from "react";
 import type { Preset } from "../../shared/schema";
-import { createPreset } from "../lib/actions";
+import { closeTimes, createPreset, entryFrom } from "../lib/actions";
 import { todayStr, weekdayOf } from "../lib/dates";
 import { db, save } from "../lib/db";
-import { taskCounts, uncheckAll } from "../lib/tasks";
-import { DurationPicker, TimeRange } from "./DurationPicker";
+import { notePreview, uncheckAll } from "../lib/tasks";
+import { DurationPicker, NumberField, TimeRange } from "./DurationPicker";
 import { Note } from "./Note";
 import { DateField } from "./Pickers";
 import { Sheet } from "./Sheet";
-import { inputClass } from "./ui";
+import { Badge, inputClass } from "./ui";
 
 type Props = {
 	open: boolean;
@@ -52,6 +52,7 @@ export function AddEntrySheet({ open, onClose, presetId, date: initialDate, grou
 	const [date, setDate] = useState(initialDate ?? todayStr());
 	const [preset, setPreset] = useState<Preset>();
 	const [minutes, setMinutes] = useState(0);
+	const [value, setValue] = useState(0);
 	const [times, setTimes] = useState({ timeFrom: "", timeTo: "" });
 	const [newName, setNewName] = useState("");
 	const [note, setNote] = useState("");
@@ -61,6 +62,7 @@ export function AddEntrySheet({ open, onClose, presetId, date: initialDate, grou
 	const pick = (p: Preset, day = date) => {
 		setPreset(p);
 		setMinutes(p.defaultMin);
+		setValue(0);
 		// Stamp the log time when logging for today; clearable in the time row.
 		setTimes({ timeFrom: day === todayStr() ? format(new Date(), "HH:mm") : "", timeTo: "" });
 		setNote(uncheckAll(p.note));
@@ -91,24 +93,9 @@ export function AddEntrySheet({ open, onClose, presetId, date: initialDate, grou
 
 	const submit = async () => {
 		if (!preset) return;
-		const now = Date.now();
-		await save("entries", {
-			id: crypto.randomUUID(),
-			presetId: preset.id,
-			name: preset.name,
-			color: preset.color,
-			date,
-			minutes,
-			...times,
-			note,
-			deleted: 0,
-			createdAt: now,
-			updatedAt: now,
-		});
+		await save("entries", closeTimes(entryFrom(preset, date, { minutes, ...times, value, note })));
 		onClose();
 	};
-
-	const tasks = taskCounts(note);
 
 	return (
 		<Sheet
@@ -117,7 +104,7 @@ export function AddEntrySheet({ open, onClose, presetId, date: initialDate, grou
 			title={preset ? `${preset.icon} ${preset.name}`.trim() : "Log activity"}
 		>
 			{!preset ? (
-				<ul className="mt-2 divide-y divide-separator overflow-hidden rounded-xl bg-cell">
+				<ul className="mt-2 divide-y divide-separator overflow-hidden rounded-2xl bg-cell">
 					<li>
 						<form
 							className="flex items-center"
@@ -149,10 +136,10 @@ export function AddEntrySheet({ open, onClose, presetId, date: initialDate, grou
 							<button
 								type="button"
 								onClick={() => pick(p)}
-								className="flex min-h-12 w-full items-center gap-3 px-4 text-left"
+								className="flex min-h-13 w-full items-center gap-3 px-3 text-left"
 							>
-								<span className="size-3 shrink-0 rounded-full" style={{ background: p.color }} />
-								<span className="flex-1 truncate">{`${p.icon} ${p.name}`.trim()}</span>
+								<Badge icon={p.icon} name={p.name} color={p.color} className="size-9 text-lg" />
+								<span className="flex-1 truncate">{p.name}</span>
 								<span className="text-sm text-label-2">
 									{p.defaultMin ? `${p.defaultMin}m` : "count"}
 								</span>
@@ -162,8 +149,13 @@ export function AddEntrySheet({ open, onClose, presetId, date: initialDate, grou
 				</ul>
 			) : (
 				<>
-					<div className="mt-2 overflow-hidden rounded-xl bg-cell">
+					<div className="mt-2 overflow-hidden rounded-2xl bg-cell">
 						<DurationPicker value={minutes} onChange={setMinutes} />
+						{preset.unit && (
+							<div className="border-t border-separator">
+								<NumberField unit={preset.unit} value={value} onChange={setValue} />
+							</div>
+						)}
 						<div className="border-t border-separator">
 							<TimeRange
 								{...times}
@@ -175,25 +167,19 @@ export function AddEntrySheet({ open, onClose, presetId, date: initialDate, grou
 						</div>
 					</div>
 
-					<div className="mt-4 overflow-hidden rounded-xl bg-cell">
-						<button
-							type="button"
-							onClick={() => setShowNote(!showNote)}
-							className="flex min-h-11 w-full items-center justify-between px-4"
-						>
-							<span>{tasks.total ? `Checklist (${tasks.total})` : "Note"}</span>
-							<span className="text-label-2">
-								{showNote ? "Hide" : note.trim() ? "Show" : "Add"}
-							</span>
-						</button>
-						{showNote && (
-							<div className="border-t border-separator">
-								<Note value={note} onChange={setNote} />
-							</div>
-						)}
-					</div>
+					<button
+						type="button"
+						onClick={() => setShowNote(!showNote)}
+						className="mt-4 flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl bg-cell px-4"
+					>
+						<span className="shrink-0">Checklist, links & note</span>
+						<span className="truncate text-sm text-label-2">
+							{showNote ? "Hide" : notePreview(note) || "Add"}
+						</span>
+					</button>
+					{showNote && <Note value={note} onChange={setNote} />}
 
-					<div className="mt-4 flex min-h-11 items-center justify-between rounded-xl bg-cell px-4">
+					<div className="mt-4 flex min-h-11 items-center justify-between rounded-2xl bg-cell px-4">
 						<span>Date</span>
 						<DateField value={date} max={todayStr()} onChange={setDate} />
 					</div>
@@ -203,7 +189,7 @@ export function AddEntrySheet({ open, onClose, presetId, date: initialDate, grou
 							<button
 								type="button"
 								onClick={() => setPreset(undefined)}
-								className="min-h-12 flex-1 rounded-xl bg-cell"
+								className="min-h-12 flex-1 rounded-2xl bg-cell"
 							>
 								Back
 							</button>
@@ -211,7 +197,7 @@ export function AddEntrySheet({ open, onClose, presetId, date: initialDate, grou
 						<button
 							type="button"
 							onClick={submit}
-							className="min-h-12 flex-[2] rounded-xl bg-accent font-semibold text-white"
+							className="min-h-12 flex-[2] rounded-2xl bg-accent font-semibold text-white"
 						>
 							Save
 						</button>

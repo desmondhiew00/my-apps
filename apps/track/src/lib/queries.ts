@@ -1,6 +1,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useSyncExternalStore } from "react";
 import type { Group } from "../../shared/schema";
+import { todayStr } from "./dates";
 import { db } from "./db";
 
 /** All non-deleted groups (archived included), in display order. */
@@ -80,27 +81,40 @@ export const useEntriesBetween = (from: string, to: string) =>
 		[from, to],
 	);
 
-/** A group's todos for a date, in the order added. */
+/**
+ * A group's todos for a date, in the order added. On today, unfinished todos from earlier
+ * days roll over silently: no "overdue", they just keep showing until checked.
+ */
 export const useTodos = (groupId: string | undefined, date: string) =>
+	useLiveQuery(() => {
+		const today = date === todayStr();
+		return db.todos
+			.where("date")
+			.between(today ? "" : date, date, true, true)
+			.filter((t) => !t.deleted && t.groupId === groupId && (t.date === date || !t.done))
+			.sortBy("createdAt");
+	}, [groupId, date]);
+
+/** Non-deleted todos (all groups) with from <= date <= to. */
+export const useTodosBetween = (from: string, to: string) =>
 	useLiveQuery(
 		() =>
 			db.todos
 				.where("date")
-				.equals(date)
-				.filter((t) => !t.deleted && t.groupId === groupId)
-				.sortBy("createdAt"),
-		[groupId, date],
+				.between(from, to, true, true)
+				.filter((t) => !t.deleted)
+				.toArray(),
+		[from, to],
 	);
 
-/** Unchecked todos of the group left on days before `date`. */
-export const useUnfinishedBefore = (groupId: string | undefined, date: string) =>
-	useLiveQuery(
-		() =>
-			db.todos
-				.where("date")
-				.below(date)
-				.filter((t) => !t.deleted && !t.done && t.groupId === groupId)
-				.count(),
-		[groupId, date],
-		0,
-	);
+/** Entries whose name or note contains `text` (case-insensitive), newest first. */
+export const useEntrySearch = (text: string) =>
+	useLiveQuery(async () => {
+		const q = text.trim().toLowerCase();
+		if (!q) return [];
+		// ponytail: full scan; fine for years of personal logs, add a word index if it lags.
+		const hits = await db.entries
+			.filter((e) => !e.deleted && `${e.name}\n${e.note}`.toLowerCase().includes(q))
+			.toArray();
+		return hits.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+	}, [text]);

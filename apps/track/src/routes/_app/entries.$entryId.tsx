@@ -1,6 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { format } from "date-fns";
-import { DurationPicker, TimeRange } from "../../components/DurationPicker";
+import { DurationPicker, NumberField, TimeRange } from "../../components/DurationPicker";
 import { Note } from "../../components/Note";
 import { DateField } from "../../components/Pickers";
 import { BackHeader, CellButton, Section } from "../../components/ui";
@@ -24,18 +24,15 @@ function EntryPage() {
 
 	const set = (patch: Parameters<typeof update<"entries">>[2]) =>
 		update("entries", entry.id, patch);
-	const icon = presets?.get(entry.presetId)?.icon ?? "";
+	const preset = presets?.get(entry.presetId);
+	const icon = preset?.icon ?? "";
 
 	return (
 		<>
 			<BackHeader title={`${icon} ${entry.name}`.trim()} onBack={back} />
 			<p className="text-label-2">{format(parseDate(entry.date), "EEEE, d MMM yyyy")}</p>
 
-			<Section title="Checklist & notes">
-				<li>
-					<Note value={entry.note} onChange={(note) => set({ note })} />
-				</li>
-			</Section>
+			<Note value={entry.note} onChange={(note) => set({ note })} />
 
 			<Section title="Duration">
 				<li>
@@ -44,6 +41,15 @@ function EntryPage() {
 				<li>
 					<TimeRange timeFrom={entry.timeFrom} timeTo={entry.timeTo} onChange={set} />
 				</li>
+				{preset?.unit && (
+					<li>
+						<NumberField
+							unit={preset.unit}
+							value={entry.value ?? 0}
+							onChange={(value) => set({ value })}
+						/>
+					</li>
+				)}
 			</Section>
 
 			<Section>

@@ -3,34 +3,10 @@ import { Note } from "../../../components/Note";
 import { EmojiField } from "../../../components/Pickers";
 import { BackHeader, CellButton, inputClass, Section } from "../../../components/ui";
 import { WeekdayPicker } from "../../../components/WeekdayPicker";
-import { countEntries, deletePreset, updatePreset } from "../../../lib/actions";
+import { COLORS, countEntries, deletePreset, updatePreset } from "../../../lib/actions";
 import { useGroups, usePreset } from "../../../lib/queries";
 
 export const Route = createFileRoute("/_app/settings/presets/$presetId")({ component: PresetPage });
-
-// iOS system colors, then earthier tones (coffee, food, outdoors). Any other colour via the picker.
-const COLORS: [string, string][] = [
-	["#ff3b30", "Red"],
-	["#ff9500", "Orange"],
-	["#ffcc00", "Yellow"],
-	["#34c759", "Green"],
-	["#00c7be", "Mint"],
-	["#30b0c7", "Teal"],
-	["#32ade6", "Cyan"],
-	["#007aff", "Blue"],
-	["#5856d6", "Indigo"],
-	["#af52de", "Purple"],
-	["#ff2d55", "Pink"],
-	["#a2845e", "Brown"],
-	["#6f4e37", "Coffee"],
-	["#d4a373", "Sand"],
-	["#8a9a5b", "Olive"],
-	["#2e7d32", "Forest"],
-	["#1f3a93", "Navy"],
-	["#f4a3b5", "Rose"],
-	["#5b6b7a", "Slate"],
-	["#8e8e93", "Gray"],
-];
 
 function PresetPage() {
 	const { presetId } = Route.useParams();
@@ -57,7 +33,10 @@ function PresetPage() {
 		<>
 			<BackHeader title={`${preset.icon} ${preset.name}`} onBack={() => navigate(back)} />
 
-			<Section title="Activity" footer="Default minutes 0 = counted without duration.">
+			<Section
+				title="Activity"
+				footer="Default minutes 0 = counted without duration. A unit (km, pages) adds a number to each log."
+			>
 				<li className="flex items-center">
 					<EmojiField
 						value={preset.icon}
@@ -93,6 +72,21 @@ function PresetPage() {
 								update({ defaultMin: v });
 						}}
 						className="min-h-11 w-20 bg-transparent text-right outline-none"
+					/>
+				</li>
+				<li className="flex items-center justify-between px-4">
+					<span>Unit</span>
+					<input
+						key={`u${preset.updatedAt}`}
+						defaultValue={preset.unit ?? ""}
+						maxLength={16}
+						placeholder="none"
+						aria-label="Unit"
+						onBlur={(e) =>
+							e.target.value.trim() !== (preset.unit ?? "") &&
+							update({ unit: e.target.value.trim() })
+						}
+						className="min-h-11 w-28 bg-transparent text-right outline-none"
 					/>
 				</li>
 				<li className="flex flex-wrap gap-2 p-4">
@@ -138,23 +132,17 @@ function PresetPage() {
 				</li>
 			</Section>
 
-			<Section
-				title="Repeat"
-				footer="Shown on Today on these days. You can always log it manually."
-			>
+			<Section title="Routine" footer="Routine days come first on Today. Never counted as missed.">
 				<li>
 					<WeekdayPicker value={preset.days} onChange={(days) => update({ days })} />
 				</li>
 			</Section>
 
-			<Section
-				title="Note template"
-				footer="Copied into each new entry, where checklist ticks are saved."
-			>
-				<li>
-					<Note value={preset.note} onChange={(note) => update({ note })} />
-				</li>
-			</Section>
+			<Note
+				value={preset.note}
+				onChange={(note) => update({ note })}
+				checklistHint="Checklist, links and note are copied into each new entry; ticks are saved there."
+			/>
 
 			<Section title="Group">
 				<li className="px-4">

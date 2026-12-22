@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { formatMinutes, minutesBetween } from "../lib/dates";
 import { TimeField } from "./Pickers";
 
@@ -25,7 +26,7 @@ export function DurationPicker({
 	value: number;
 	onChange: (min: number) => void;
 }) {
-	const step = "grid size-12 place-items-center rounded-full bg-bg text-accent";
+	const step = "grid size-12 place-items-center rounded-full bg-accent/12 text-accent";
 	return (
 		<div className="p-4">
 			<div className="flex items-center justify-between">
@@ -45,7 +46,7 @@ export function DurationPicker({
 						max={1440}
 						value={value}
 						onChange={(e) => onChange(clamp(Number(e.target.value) || 0))}
-						className="w-28 bg-transparent text-center text-5xl font-semibold tabular-nums outline-none"
+						className="w-32 bg-transparent text-center font-serif text-6xl font-bold tabular-nums outline-none"
 						aria-label="Minutes"
 					/>
 					<span className="text-sm text-label-2">
@@ -70,7 +71,7 @@ export function DurationPicker({
 						type="button"
 						onClick={() => onChange(m)}
 						className={`min-h-11 min-w-12 rounded-full px-3 tabular-nums ${
-							value === m ? "bg-accent text-white" : "bg-bg text-label"
+							value === m ? "bg-accent font-semibold text-white" : "bg-accent/10 text-label"
 						}`}
 					>
 						{m || "None"}
@@ -116,5 +117,43 @@ export function TimeRange({
 				)}
 			</span>
 		</div>
+	);
+}
+
+/** Optional number in the activity's unit (5.2 km); empty = 0 = not set. */
+export function NumberField({
+	unit,
+	value,
+	onChange,
+}: {
+	unit: string;
+	value: number;
+	onChange: (v: number) => void;
+}) {
+	// Own text state so "5." survives while typing a decimal.
+	const [text, setText] = useState(value ? String(value) : "");
+	// biome-ignore lint/correctness/useExhaustiveDependencies: only outside changes (reset, other device)
+	useEffect(() => {
+		if ((Number(text) || 0) !== value) setText(value ? String(value) : "");
+	}, [value]);
+	return (
+		<label className="flex min-h-11 items-center justify-between gap-2 px-4">
+			<span className="capitalize">{unit}</span>
+			<input
+				type="number"
+				inputMode="decimal"
+				min={0}
+				step="any"
+				value={text}
+				placeholder="—"
+				onChange={(e) => {
+					setText(e.target.value);
+					const v = Number(e.target.value);
+					onChange(Number.isFinite(v) && v > 0 ? Math.min(v, 1e9) : 0);
+				}}
+				className="min-h-11 w-28 bg-transparent text-right tabular-nums outline-none"
+				aria-label={unit}
+			/>
+		</label>
 	);
 }

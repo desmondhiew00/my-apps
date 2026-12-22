@@ -1,16 +1,18 @@
 import { addDays, format } from "date-fns";
 import { useEffect, useState } from "react";
 import type { Todo } from "../../shared/schema";
-import { addTodo, mapsUrl, moveUnfinished, toggleTodo } from "../lib/actions";
+import { addTodo, mapsUrl, toggleTodo } from "../lib/actions";
 import { parseDate, toDateStr } from "../lib/dates";
 import { remove, update } from "../lib/db";
-import { usePresetMap, usePresets, useTodos, useUnfinishedBefore } from "../lib/queries";
+import { usePresetMap, usePresets, useTodos } from "../lib/queries";
+import { notePreview } from "../lib/tasks";
+import { Note } from "./Note";
 import { Sheet } from "./Sheet";
-import { inputClass } from "./ui";
+import { inputClass, ProgressIcon, SectionTitle, sortRowClass } from "./ui";
 
 /**
  * Day plan for one group: Today, or Tomorrow for planning the night before.
- * With `date` set (calendar), shows that day only.
+ * With `date` set (calendar), shows that day only. Unfinished todos roll onto today silently.
  */
 export function TodoList({
 	groupId,
@@ -25,7 +27,6 @@ export function TodoList({
 	const date = fixedDate ?? (tomorrow ? toDateStr(addDays(parseDate(today), 1)) : today);
 	const [editing, setEditing] = useState<Todo | null>(null);
 	const todos = useTodos(groupId, date);
-	const leftover = useUnfinishedBefore(groupId, date);
 	const presets = usePresets(groupId)?.filter((p) => !p.archived);
 	const presetMap = usePresetMap();
 	const [text, setText] = useState("");
@@ -42,35 +43,45 @@ export function TodoList({
 		`min-h-7 cursor-pointer rounded-md px-2.5 transition-colors ${on ? "bg-cell font-semibold text-label shadow-sm" : "text-label-2"}`;
 
 	return (
-		<section className="mb-6">
-			<div className="mb-1 flex items-center justify-between px-4">
-				<h2 className="text-xs text-label-2 uppercase">Todo</h2>
-				{!fixedDate && (
-					<div className="flex rounded-lg bg-fill p-0.5 text-xs">
-						<button type="button" className={tab(!tomorrow)} onClick={() => setTomorrow(false)}>
-							Today
-						</button>
-						<button type="button" className={tab(tomorrow)} onClick={() => setTomorrow(true)}>
-							Tomorrow
-						</button>
-					</div>
+		<section>
+			<SectionTitle
+				end={
+					!fixedDate && (
+						<div className="flex rounded-lg bg-fill p-0.5 text-xs">
+							<button type="button" className={tab(!tomorrow)} onClick={() => setTomorrow(false)}>
+								Today
+							</button>
+							<button type="button" className={tab(tomorrow)} onClick={() => setTomorrow(true)}>
+								Tomorrow
+							</button>
+						</div>
+					)
+				}
+			>
+				To do
+				{!!todos?.length && (
+					<ProgressIcon
+						done={todos.filter((t) => t.done).length}
+						total={todos.length}
+						what="to-dos"
+					/>
 				)}
-			</div>
-			<ul className="divide-y divide-separator overflow-hidden rounded-xl bg-cell">
+			</SectionTitle>
+			<ul className="divide-y divide-separator overflow-hidden rounded-2xl bg-cell">
 				{todos?.map((t) => {
 					const p = t.presetId ? presetMap?.get(t.presetId) : undefined;
 					return (
-						<li key={t.id} className="flex min-h-12 items-center">
+						<li key={t.id} className={`min-h-12 ${sortRowClass}`}>
 							<button
 								type="button"
 								onClick={() => toggleTodo(t)}
 								aria-label={t.done ? `Uncheck ${t.text}` : `Check ${t.text}`}
 								aria-pressed={!!t.done}
-								className="grid min-h-12 shrink-0 cursor-pointer place-items-center pr-3 pl-4"
+								className="grid min-h-12 shrink-0 cursor-pointer place-items-center pr-3 pl-4 hover:bg-transparent"
 							>
 								<span
 									className={`grid size-6 shrink-0 place-items-center rounded-full border-2 ${
-										t.done ? "border-[#34c759] bg-[#34c759] text-white" : "border-label-2"
+										t.done ? "border-accent bg-accent text-white" : "border-label-2"
 									}`}
 								>
 									{!!t.done && (
@@ -93,7 +104,7 @@ export function TodoList({
 								type="button"
 								onClick={() => setEditing(t)}
 								aria-label={`Edit ${t.text}`}
-								className="min-h-12 min-w-0 flex-1 cursor-pointer py-1.5 text-left"
+								className="min-h-12 min-w-0 flex-1 cursor-pointer py-1.5 text-left hover:bg-transparent"
 							>
 								<span className={`block truncate ${t.done ? "text-label-2 line-through" : ""}`}>
 									{t.text}
@@ -104,7 +115,9 @@ export function TodoList({
 										{p.defaultMin ? ` · ${p.defaultMin}m` : ""}
 									</span>
 								)}
-								{t.note && <span className="block truncate text-xs text-label-2">{t.note}</span>}
+								{t.note && (
+									<span className="block truncate text-xs text-label-2">{notePreview(t.note)}</span>
+								)}
 							</button>
 							{t.place && (
 								<a
@@ -170,15 +183,6 @@ export function TodoList({
 					</form>
 				</li>
 			</ul>
-			{leftover > 0 && date >= today && (
-				<button
-					type="button"
-					onClick={() => moveUnfinished(groupId, date)}
-					className="mt-1 min-h-8 cursor-pointer px-4 text-sm text-accent transition-opacity hover:opacity-60"
-				>
-					Move {leftover} unfinished from earlier days here
-				</button>
-			)}
 			<TodoSheet todo={editing} onClose={() => setEditing(null)} />
 		</section>
 	);
@@ -216,7 +220,7 @@ function TodoSheet({ todo, onClose }: { todo: Todo | null; onClose: () => void }
 			})
 			.catch(() => {}); // user cancelled
 
-	const field = "rounded-xl bg-cell";
+	const field = "rounded-2xl bg-cell";
 	return (
 		<Sheet open={todo !== null} onClose={onClose} title="Todo">
 			<div className={`mt-2 ${field}`}>
@@ -228,16 +232,8 @@ function TodoSheet({ todo, onClose }: { todo: Todo | null; onClose: () => void }
 					className={inputClass}
 				/>
 			</div>
-			<textarea
-				value={note}
-				onChange={(e) => setNote(e.target.value)}
-				maxLength={20_000}
-				rows={4}
-				placeholder="Note"
-				aria-label="Note"
-				className={`mt-4 block w-full p-4 text-label outline-none ${field}`}
-			/>
-			<div className={`mt-4 flex items-center ${field}`}>
+			<Note value={note} onChange={setNote} />
+			<div className={`mt-6 flex items-center ${field}`}>
 				<input
 					value={place}
 					onChange={(e) => setPlace(e.target.value)}
@@ -267,7 +263,7 @@ function TodoSheet({ todo, onClose }: { todo: Todo | null; onClose: () => void }
 				</button>
 			)}
 			<div className="mt-4 flex gap-3">
-				<button type="button" onClick={onClose} className="min-h-12 flex-1 rounded-xl bg-cell">
+				<button type="button" onClick={onClose} className="min-h-12 flex-1 rounded-2xl bg-cell">
 					Cancel
 				</button>
 				<button

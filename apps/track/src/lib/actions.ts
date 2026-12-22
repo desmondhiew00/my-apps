@@ -1,5 +1,6 @@
-import type { Group, Preset, Todo } from "../../shared/schema";
-import { todayStr } from "./dates";
+import { format } from "date-fns";
+import type { Entry, Group, Preset, Todo } from "../../shared/schema";
+import { minutesBetween, todayStr } from "./dates";
 import { db, remove, save, update } from "./db";
 import { uncheckAll } from "./tasks";
 
@@ -10,6 +11,19 @@ const base = () => ({
 	updatedAt: now(),
 	deleted: 0 as const,
 });
+
+/** Logpile's campfire colours: earthy, muted, readable on warm paper. Any other via the picker. */
+export const COLORS: [string, string][] = [
+	["#c4531e", "Ember"],
+	["#4a6fa5", "Blue"],
+	["#5e7d3a", "Green"],
+	["#b97a12", "Orange"],
+	["#b0432d", "Red"],
+	["#7a5c8e", "Purple"],
+	["#b85772", "Pink"],
+	["#3a7f7a", "Teal"],
+	["#7a7068", "Gray"],
+];
 
 const nextSort = (rows: { sort: number }[]) => Math.max(-1, ...rows.map((r) => r.sort)) + 1;
 
@@ -30,7 +44,7 @@ export async function createPreset(groupId: string, patch: Partial<Preset> = {})
 		...base(),
 		groupId,
 		name: "New activity",
-		color: "#007aff",
+		color: COLORS[0][0],
 		icon: "⭐️",
 		defaultMin: 30,
 		days: [],
@@ -97,42 +111,84 @@ export const countEntries = (presetIds: string[]) =>
 export const addTodo = (groupId: string, date: string, text: string, presetId: string) =>
 	save("todos", { ...base(), groupId, date, text, presetId, done: 0, entryId: "" });
 
-/** Checking a todo linked to an activity logs it; unchecking deletes that entry again. */
+/** A new entry for a preset on `date`: its default minutes and a fresh copy of its checklist. */
+export const entryFrom = (p: Preset, date: string, patch: Partial<Entry> = {}): Entry => ({
+	...base(),
+	presetId: p.id,
+	name: p.name,
+	color: p.color,
+	date,
+	minutes: p.defaultMin,
+	timeFrom: "",
+	timeTo: "",
+	value: 0,
+	note: uncheckAll(p.note),
+	...patch,
+});
+
+const clock = () => format(new Date(), "HH:mm");
+
+/** "HH:MM" shifted by `min` minutes, wrapping past midnight. */
+export function shiftClock(hhmm: string, min: number) {
+	const t = (Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5)) + min + 1440 * 2) % 1440;
+	return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+}
+
+/**
+ * A logged (not timed) entry: a start time alone never makes a running timer, so a missing
+ * end becomes start + minutes. Only startNow leaves the end open.
+ */
+export const closeTimes = (e: Entry): Entry =>
+	e.timeFrom && !e.timeTo ? { ...e, timeTo: shiftClock(e.timeFrom, e.minutes) } : e;
+
+/** One tap, no sheet: finished just now, with the preset's default length. */
+export const logNow = (p: Preset) =>
+	save(
+		"entries",
+		entryFrom(p, todayStr(), { timeFrom: shiftClock(clock(), -p.defaultMin), timeTo: clock() }),
+	);
+
+/** Starts a timer: a start time with no end; End stamps the end and the minutes. */
+export const startNow = (p: Preset) =>
+	save("entries", entryFrom(p, todayStr(), { minutes: 0, timeFrom: clock() }));
+
+/** Running = started today with a timer: no end and no minutes yet (older logs had a start only). */
+export const isRunning = (e: Entry) =>
+	!!e.timeFrom && !e.timeTo && !e.minutes && e.date === todayStr();
+
+export function endEntry(e: Entry) {
+	const timeTo = clock();
+	// At least a minute, so a quick start/end still reads as timed.
+	return update("entries", e.id, {
+		timeTo,
+		minutes: Math.max(1, minutesBetween(e.timeFrom ?? timeTo, timeTo)),
+	});
+}
+
+/**
+ * Checking a todo linked to an activity logs it; unchecking deletes that entry again.
+ * A rolled-over todo checked today moves to today, so it stays where it was done.
+ */
 export async function toggleTodo(todo: Todo) {
 	if (todo.done) {
 		if (todo.entryId) await remove("entries", todo.entryId);
 		return update("todos", todo.id, { done: 0, entryId: "" });
 	}
+	const today = todayStr();
+	const date = todo.date < today ? today : todo.date;
 	const p = todo.presetId ? await db.presets.get(todo.presetId) : undefined;
 	let entryId = "";
 	if (p && !p.deleted) {
 		// Ticking tomorrow's item early means it was done today.
-		const today = todayStr();
-		const entry = await save("entries", {
-			...base(),
-			presetId: p.id,
-			name: p.name,
-			color: p.color,
-			date: todo.date > today ? today : todo.date,
-			minutes: p.defaultMin,
-			timeFrom: "",
-			timeTo: "",
-			note: todo.text === p.name ? uncheckAll(p.note) : todo.text,
-		});
+		const entry = await save(
+			"entries",
+			entryFrom(p, date > today ? today : date, {
+				...(todo.text !== p.name && { note: todo.text }),
+			}),
+		);
 		entryId = entry.id;
 	}
-	return update("todos", todo.id, { done: 1, entryId });
-}
-
-/** Moves the group's unchecked todos from earlier days onto `date`; returns how many. */
-export async function moveUnfinished(groupId: string, date: string) {
-	const open = await db.todos
-		.where("date")
-		.below(date)
-		.filter((t) => !t.deleted && !t.done && t.groupId === groupId)
-		.toArray();
-	for (const t of open) await update("todos", t.id, { date });
-	return open.length;
+	return update("todos", todo.id, { done: 1, entryId, date });
 }
 
 /** Google Maps link for a todo's place: pasted http(s) links open as-is, anything else is searched. */

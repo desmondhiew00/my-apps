@@ -1,6 +1,6 @@
-import { startOfWeek, subWeeks } from "date-fns";
+import { startOfWeek, subMonths, subWeeks, subYears } from "date-fns";
 import type { Entry, Preset } from "../../shared/schema";
-import { parseDate, toDateStr, weekdayOf } from "./dates";
+import { formatMinutes, parseDate, toDateStr, weekdayOf } from "./dates";
 
 export type DayTotal = { total: number; colors: string[] };
 
@@ -95,4 +95,35 @@ export function isAchieved(date: string, presets: Preset[], entries: Entry[]) {
 		entries.filter((e) => e.date === date && !e.deleted).map((e) => e.presetId),
 	);
 	return due.length > 0 && due.every((p) => logged.has(p.id));
+}
+
+/** Plain facts per activity, most logged first: "Run ×12 · 42 km · 6h". Never misses. */
+export function facts(entries: Entry[], unitOf: (presetId: string) => string = () => "") {
+	const by = new Map<string, Entry[]>();
+	for (const e of entries) by.set(e.presetId, [...(by.get(e.presetId) ?? []), e]);
+	return [...by.values()]
+		.sort((a, b) => b.length - a.length || a[0].name.localeCompare(b[0].name))
+		.map((items) => {
+			const { presetId, name } = items[items.length - 1];
+			const parts = [`${name} ×${items.length}`];
+			const value = items.reduce((s, e) => s + (e.value ?? 0), 0);
+			const unit = unitOf(presetId);
+			if (value > 0 && unit) parts.push(`${formatNumber(value)} ${unit}`);
+			const minutes = items.reduce((s, e) => s + e.minutes, 0);
+			if (minutes > 0) parts.push(formatMinutes(minutes));
+			return { presetId, text: parts.join(" · ") };
+		});
+}
+
+/** Up to 2 decimals, no trailing zeros: 5 → "5", 5.25 → "5.25". */
+export const formatNumber = (n: number) => String(Math.round(n * 100) / 100);
+
+/** "On this day": the same date 1 week, 1 month and 1 year before `today`. */
+export function onThisDay(today: string) {
+	const d = parseDate(today);
+	return [
+		{ label: "1 week ago", date: toDateStr(subWeeks(d, 1)) },
+		{ label: "1 month ago", date: toDateStr(subMonths(d, 1)) },
+		{ label: "1 year ago", date: toDateStr(subYears(d, 1)) },
+	];
 }

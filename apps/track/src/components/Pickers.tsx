@@ -11,7 +11,8 @@ const fieldClass = "min-h-11 bg-transparent text-accent tabular-nums";
 function PopoverField({
 	label,
 	ariaLabel,
-	className = `${fieldClass} rounded-md px-1.5 hover:bg-fill`,
+	// No hover fill: a full-height block looked heavy in a row; the accent text just dims.
+	className = `${fieldClass} rounded-md px-1.5 hover:opacity-60 focus-visible:outline-2 focus-visible:outline-accent aria-expanded:opacity-60`,
 	onOpen,
 	children,
 }: {

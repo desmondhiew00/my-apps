@@ -2,12 +2,18 @@ import { afterEach, expect, it } from "vitest";
 import type { Entry, Todo } from "../../shared/schema";
 import {
 	addTodo,
+	closeTimes,
 	createPreset,
+	endEntry,
+	isRunning,
+	logNow,
 	mapsUrl,
-	moveUnfinished,
+	shiftClock,
+	startNow,
 	toggleTodo,
 	updatePreset,
 } from "./actions";
+import { todayStr } from "./dates";
 import { db, save, wipeLocal } from "./db";
 
 afterEach(wipeLocal);
@@ -56,15 +62,32 @@ it("checking a todo logs its activity once; unchecking removes the entry", async
 	expect((await db.entries.get(entry.id))?.deleted).toBe(1);
 });
 
-it("moveUnfinished brings earlier open todos of the group to the date", async () => {
-	const old = await addTodo("g1", "2026-12-20", "a", "");
-	const doneOld = await addTodo("g1", "2026-12-20", "b", "");
-	await toggleTodo(doneOld);
-	const other = await addTodo("g2", "2026-12-20", "c", "");
-	expect(await moveUnfinished("g1", "2026-12-22")).toBe(1);
-	expect((await db.todos.get(old.id))?.date).toBe("2026-12-22");
-	expect((await db.todos.get(doneOld.id))?.date).toBe("2026-12-20");
-	expect((await db.todos.get(other.id))?.date).toBe("2026-12-20");
+it("checking a rolled-over todo moves it to today", async () => {
+	const old = await addTodo("g1", "2000-01-01", "a", "");
+	await toggleTodo(old);
+	expect((await db.todos.get(old.id))?.date).toBe(todayStr());
+});
+
+it("logged entries never run: a start alone gets start + minutes as its end", async () => {
+	const p = await createPreset("g1", { name: "Walk", defaultMin: 20 });
+	const logged = await logNow(p);
+	expect(isRunning(logged)).toBe(false);
+	expect(logged.timeTo).toBe(shiftClock(logged.timeFrom ?? "", 20));
+	expect(closeTimes({ ...logged, timeFrom: "23:50", timeTo: "", minutes: 20 }).timeTo).toBe(
+		"00:10",
+	);
+	expect(shiftClock("00:05", -10)).toBe("23:55");
+});
+
+it("startNow leaves the entry running until endEntry stamps the end", async () => {
+	const p = await createPreset("g1", { name: "Read", defaultMin: 30 });
+	const started = await startNow(p);
+	expect(started).toMatchObject({ minutes: 0, timeTo: "", date: todayStr() });
+	expect(isRunning(started)).toBe(true);
+	await endEntry(started);
+	const ended = (await db.entries.get(started.id)) as Entry;
+	expect(isRunning(ended)).toBe(false);
+	expect(ended.minutes).toBeGreaterThanOrEqual(1);
 });
 
 it("mapsUrl keeps http(s) links and searches anything else", () => {

@@ -10,9 +10,10 @@ import {
 } from "../shared/schema";
 import { type AppEnv, requireSession } from "./auth";
 
-// days is the only non-scalar column: JSON text in D1. Optional columns (entry times from
-// older clients) arrive undefined and are stored as "".
-const toDb = (col: string, v: unknown) => (col === "days" ? JSON.stringify(v) : (v ?? ""));
+// days is the only non-scalar column: JSON text in D1. Optional columns (from older clients)
+// arrive undefined and are stored as "", or 0 for the numeric `value`.
+const toDb = (col: string, v: unknown) =>
+	col === "days" ? JSON.stringify(v) : (v ?? (col === "value" ? 0 : ""));
 const fromDb = (row: Record<string, unknown>) =>
 	"days" in row ? { ...row, days: JSON.parse(row.days as string) } : row;
 

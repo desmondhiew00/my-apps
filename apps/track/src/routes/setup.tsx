@@ -38,7 +38,7 @@ function Setup() {
 				<input
 					value={name}
 					onChange={(e) => setName(e.target.value)}
-					className="mt-1 block min-h-11 w-full rounded-xl bg-cell px-3 text-base text-label"
+					className="mt-1 block min-h-11 w-full rounded-2xl bg-cell px-3 text-base text-label"
 				/>
 			</label>
 			<button

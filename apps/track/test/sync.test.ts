@@ -35,6 +35,7 @@ const preset = (o: Partial<Preset> = {}): Preset => ({
 	defaultMin: 50,
 	days: [1, 2, 4, 5],
 	note: "- [ ] squats",
+	unit: "",
 	sort: 0,
 	archived: 0,
 	deleted: 0,
@@ -51,6 +52,7 @@ const entry = (o: Partial<Entry> = {}): Entry => ({
 	minutes: 50,
 	timeFrom: "",
 	timeTo: "",
+	value: 0,
 	note: "",
 	deleted: 0,
 	createdAt: 1,
@@ -105,10 +107,12 @@ describe("sync", () => {
 		expect(res.entries).toEqual([entry()]);
 	});
 
-	it("accepts entries from older clients without times", async () => {
-		const { timeFrom, timeTo, ...old } = entry();
+	it("accepts entries from older clients without times or value", async () => {
+		const { timeFrom, timeTo, value, ...old } = entry({ value: 5.5 });
 		expect((await push({ entries: [old] })).status).toBe(200);
 		expect((await pull()).entries).toEqual([entry()]);
+		await push({ entries: [entry({ value: 5.5, updatedAt: 200 })] });
+		expect((await pull()).entries[0].value).toBe(5.5);
 	});
 
 	it("keeps the newer write (last-write-wins)", async () => {

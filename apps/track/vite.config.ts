@@ -21,8 +21,8 @@ export default defineConfig({
 				description: "Personal activity log",
 				display: "standalone",
 				start_url: "/",
-				theme_color: "#007aff",
-				background_color: "#000000",
+				theme_color: "#c4531e",
+				background_color: "#f5efe4",
 				icons: [
 					{ src: "pwa-192.png", sizes: "192x192", type: "image/png" },
 					{ src: "pwa-512.png", sizes: "512x512", type: "image/png" },

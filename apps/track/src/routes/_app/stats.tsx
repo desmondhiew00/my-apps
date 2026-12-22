@@ -88,14 +88,17 @@ function Stats() {
 
 	return (
 		<>
-			<header className="mb-3 flex items-baseline justify-between">
-				<h1 className="text-3xl font-bold">Stats</h1>
-				<p className="text-xl font-semibold tabular-nums">
-					{byCount ? `×${inPeriod.length}` : formatMinutes(total)}
+			<header className="mb-4">
+				<p className="text-sm font-semibold tracking-wide text-accent uppercase">
+					Total · {PERIODS.find((p) => p.id === period)?.label}
 				</p>
+				<h1 className="font-serif text-[34px] leading-tight font-bold tabular-nums">
+					{byCount ? `×${inPeriod.length}` : formatMinutes(total)}
+				</h1>
+				<p className="text-sm text-label-2">Totals and trends only. No goals, no misses.</p>
 			</header>
 
-			<div className="mb-3 grid grid-cols-5 rounded-lg bg-cell p-0.5" role="tablist">
+			<div className="mb-3 grid grid-cols-5 rounded-xl bg-fill p-0.5" role="tablist">
 				{PERIODS.map((p) => (
 					<button
 						key={p.id}
@@ -114,7 +117,7 @@ function Stats() {
 									: { period: p.id },
 							)
 						}
-						className={`min-h-9 rounded-md text-sm ${p.id === period ? "bg-accent font-semibold text-white" : ""}`}
+						className={`min-h-9 rounded-[10px] text-sm ${p.id === period ? "bg-cell font-semibold shadow-sm" : "text-label-2"}`}
 					>
 						{p.label}
 					</button>
@@ -122,7 +125,7 @@ function Stats() {
 			</div>
 
 			{period === "custom" && (
-				<div className="mb-3 flex min-h-11 items-center justify-between rounded-xl bg-cell px-4">
+				<div className="mb-3 flex min-h-11 items-center justify-between rounded-2xl bg-cell px-4">
 					<DateField value={from} max={to} onChange={(from) => set({ from })} ariaLabel="From" />
 					<span className="text-label-2">–</span>
 					<DateField
@@ -135,7 +138,7 @@ function Stats() {
 				</div>
 			)}
 
-			<div className="mb-3 grid grid-cols-2 rounded-lg bg-cell p-0.5" role="tablist">
+			<div className="mb-3 grid grid-cols-2 rounded-xl bg-fill p-0.5" role="tablist">
 				{METRICS.map((m) => {
 					const on = m.id === (search.metric ?? "time");
 					return (
@@ -145,7 +148,7 @@ function Stats() {
 							role="tab"
 							aria-selected={on}
 							onClick={() => set({ metric: m.id === "count" ? "count" : undefined })}
-							className={`min-h-9 rounded-md text-sm ${on ? "bg-accent font-semibold text-white" : ""}`}
+							className={`min-h-9 rounded-[10px] text-sm ${on ? "bg-cell font-semibold shadow-sm" : "text-label-2"}`}
 						>
 							{m.label}
 						</button>
@@ -160,12 +163,12 @@ function Stats() {
 			/>
 
 			{all === undefined ? null : stats.length === 0 ? (
-				<p className="mt-6 rounded-xl bg-cell p-4 text-label-2">Nothing logged in this period.</p>
+				<p className="mt-6 rounded-2xl bg-cell p-4 text-label-2">Nothing logged in this period.</p>
 			) : (
 				<>
 					{selectedPreset && (
-						<section className="mt-4 overflow-hidden rounded-xl bg-cell">
-							<h2 className="px-4 pt-3 font-semibold">
+						<section className="mt-4 overflow-hidden rounded-2xl bg-cell">
+							<h2 className="px-4 pt-3 font-serif font-semibold">
 								{`${selectedPreset.icon} ${selectedPreset.name}`} · last 12 weeks
 							</h2>
 							<BarChart data={weekly} color={selectedPreset.color} count={countOnly} />
@@ -182,7 +185,7 @@ function Stats() {
 										type="button"
 										onClick={() => set({ preset: s.presetId })}
 										aria-pressed={isSel}
-										className="flex w-full items-center gap-3 rounded-xl bg-cell px-3 py-2.5 text-left transition-colors"
+										className="flex w-full items-center gap-3 rounded-2xl bg-cell px-3 py-2.5 text-left transition-colors"
 										style={
 											isSel && p
 												? {

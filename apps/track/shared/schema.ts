@@ -17,6 +17,8 @@ export type Preset = Base & {
 	days: number[];
 	/** Markdown template copied into new entries. */
 	note: string;
+	/** Unit of an optional number logged per entry ("km", "pages"); "" or missing = none. */
+	unit?: string;
 	sort: number;
 	archived: Flag;
 };
@@ -33,6 +35,8 @@ export type Entry = Base & {
 	/** Optional "HH:MM" clock range; "" or missing (older rows) = not set. */
 	timeFrom?: string;
 	timeTo?: string;
+	/** Number in the preset's unit (e.g. 5.2 km); 0 or missing = not set. */
+	value?: number;
 	note: string;
 };
 
@@ -72,6 +76,7 @@ export const COLUMNS: { [K in TableName]: (keyof Tables[K])[] } = {
 		"defaultMin",
 		"days",
 		"note",
+		"unit",
 		"sort",
 		"archived",
 		"deleted",
@@ -87,6 +92,7 @@ export const COLUMNS: { [K in TableName]: (keyof Tables[K])[] } = {
 		"minutes",
 		"timeFrom",
 		"timeTo",
+		"value",
 		"note",
 		"deleted",
 		"createdAt",
@@ -122,6 +128,8 @@ const ts = (v: unknown) => int(v, 0, 8.64e15);
 const time = (v: unknown) =>
 	v === undefined || v === "" || (typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v));
 const opt = (v: unknown, max: number) => v === undefined || str(v, max);
+const num = (v: unknown) =>
+	v === undefined || (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1e9);
 const date = (v: unknown) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const color = (v: unknown) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
 const base = (r: R) => id(r.id) && ts(r.createdAt) && ts(r.updatedAt) && flag(r.deleted);
@@ -140,6 +148,7 @@ export const isValid: { [K in TableName]: (r: R) => r is Tables[K] } = {
 		r.days.length <= 7 &&
 		r.days.every((d: unknown) => int(d, 0, 6)) &&
 		str(r.note, MAX_NOTE) &&
+		opt(r.unit, 16) &&
 		int(r.sort, -1e9, 1e9) &&
 		flag(r.archived),
 	entries: (r): r is Entry =>
@@ -151,6 +160,7 @@ export const isValid: { [K in TableName]: (r: R) => r is Tables[K] } = {
 		int(r.minutes, 0, 1440) &&
 		time(r.timeFrom) &&
 		time(r.timeTo) &&
+		num(r.value) &&
 		str(r.note, MAX_NOTE),
 	todos: (r): r is Todo =>
 		base(r) &&
