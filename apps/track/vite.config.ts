@@ -14,11 +14,11 @@ export default defineConfig({
 		cloudflare(),
 		VitePWA({
 			registerType: "prompt",
-			includeAssets: ["apple-touch-icon.png", "favicon.png", "favicon.svg"],
+			includeAssets: ["apple-touch-icon.png", "favicon.png"],
 			manifest: {
-				name: "Track",
-				short_name: "Track",
-				description: "Personal activity log",
+				name: "Logpile",
+				short_name: "Logpile",
+				description: "A calm log of your days",
 				display: "standalone",
 				start_url: "/",
 				theme_color: "#c4531e",

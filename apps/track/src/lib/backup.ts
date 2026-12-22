@@ -44,7 +44,7 @@ export function toCsv(b: Pick<Backup, "groups" | "presets" | "entries">) {
 /** Validates a parsed backup; returns the rows to import or throws with a readable reason. */
 export function parseBackup(data: unknown): Rows {
 	const d = data as Partial<Backup> | null;
-	if (d?.app !== "track" || d.version !== 1) throw new Error("Not a Track backup file.");
+	if (d?.app !== "track" || d.version !== 1) throw new Error("Not a Logpile (track) backup file.");
 	// Backups from before todos existed have no todos key.
 	d.todos ??= [];
 	for (const t of TABLES) {

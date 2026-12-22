@@ -52,7 +52,8 @@ function Sidebar() {
 	return (
 		<aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-separator/60 bg-sidebar backdrop-blur-2xl backdrop-saturate-150 md:flex">
 			<div className="px-5 pt-5 pb-3 font-serif text-xl font-bold tracking-tight">
-				<span className="text-accent">●</span> Track
+				<img src="/favicon.png" alt="" className="mr-1.5 inline size-6 align-[-4px]" />
+				Logpile
 			</div>
 			<nav className="flex-1 px-2.5" aria-label="Main">
 				<ul className="space-y-0.5">

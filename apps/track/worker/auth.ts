@@ -136,10 +136,10 @@ export const auth = new Hono<AppEnv>()
 			transports: string | null;
 		}>();
 		const options = await generateRegistrationOptions({
-			rpName: "Track",
+			rpName: "Logpile",
 			rpID: c.env.RP_ID,
 			userName: "me",
-			userDisplayName: "Track",
+			userDisplayName: "Logpile",
 			userID: USER_ID,
 			attestationType: "none",
 			excludeCredentials: results.map((p) => ({

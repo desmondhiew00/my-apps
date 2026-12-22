@@ -51,6 +51,6 @@ export function passkeyError(e: unknown) {
 	const err = e as Error;
 	if (err.name === "NotAllowedError")
 		return "Cancelled, or no passkey available on this device. Try “iPhone, iPad or Android device” to scan a QR code with your phone.";
-	if (err.name === "InvalidStateError") return "This device already has a passkey for Track.";
+	if (err.name === "InvalidStateError") return "This device already has a passkey for Logpile.";
 	return err.message;
 }

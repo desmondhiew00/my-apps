@@ -80,7 +80,7 @@ describe("backup round trip", () => {
 	});
 
 	it("rejects foreign or corrupt files", () => {
-		expect(() => parseBackup({ foo: 1 })).toThrow("Not a Track backup");
+		expect(() => parseBackup({ foo: 1 })).toThrow("Not a Logpile (track) backup");
 		expect(() =>
 			parseBackup({
 				app: "track",
