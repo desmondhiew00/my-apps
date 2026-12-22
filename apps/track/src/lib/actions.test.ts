@@ -2,13 +2,12 @@ import { afterEach, expect, it } from "vitest";
 import type { Entry, Todo } from "../../shared/schema";
 import {
 	addTodo,
-	closeTimes,
+	clockRange,
 	createPreset,
 	endEntry,
 	isRunning,
 	logNow,
 	mapsUrl,
-	shiftClock,
 	startNow,
 	toggleTodo,
 	updatePreset,
@@ -68,15 +67,16 @@ it("checking a rolled-over todo moves it to today", async () => {
 	expect((await db.todos.get(old.id))?.date).toBe(todayStr());
 });
 
-it("logged entries never run: a start alone gets start + minutes as its end", async () => {
-	const p = await createPreset("g1", { name: "Walk", defaultMin: 20 });
-	const logged = await logNow(p);
-	expect(isRunning(logged)).toBe(false);
-	expect(logged.timeTo).toBe(shiftClock(logged.timeFrom ?? "", 20));
-	expect(closeTimes({ ...logged, timeFrom: "23:50", timeTo: "", minutes: 20 }).timeTo).toBe(
-		"00:10",
-	);
-	expect(shiftClock("00:05", -10)).toBe("23:55");
+it("logged entries never run and show only the start unless an end was set", async () => {
+	const walk = await logNow(await createPreset("g1", { name: "Walk", defaultMin: 20 }));
+	expect(isRunning(walk)).toBe(false);
+	expect(walk.timeTo).toBe("");
+	expect(clockRange(walk)).toBe(walk.timeFrom);
+	// Count-only: end = start keeps it from looking like a timer, still shown as the start.
+	const coffee = await logNow(await createPreset("g1", { name: "Coffee", defaultMin: 0 }));
+	expect(isRunning(coffee)).toBe(false);
+	expect(clockRange(coffee)).toBe(coffee.timeFrom);
+	expect(clockRange({ ...walk, timeFrom: "21:00", timeTo: "22:00" })).toBe("21:00–22:00");
 });
 
 it("startNow leaves the entry running until endEntry stamps the end", async () => {

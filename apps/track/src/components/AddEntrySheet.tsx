@@ -66,6 +66,8 @@ export function AddEntrySheet({ open, onClose, presetId, date: initialDate, grou
 		// Stamp the log time when logging for today; clearable in the time row.
 		setTimes({ timeFrom: day === todayStr() ? format(new Date(), "HH:mm") : "", timeTo: "" });
 		setNote(uncheckAll(p.note));
+		// Open when the activity brings a checklist, links or a note, so they aren't missed.
+		setShowNote(!!p.note.trim());
 	};
 
 	/** Logs something without a preset: reuses a same-named one, else adds it to the group. */

@@ -240,9 +240,7 @@ function Tile({
 			<span className="w-full truncate text-sm font-medium">{p.name}</span>
 			<span className="-mt-1.5 text-xs text-label-2 tabular-nums">{detail}</span>
 			{/* Today's latest log of it once logged (its ticks), else the activity's template. */}
-			<span className="absolute top-2.5 left-2.5">
-				<NoteBadges md={logged[0]?.note ?? p.note} />
-			</span>
+			<NoteBadges md={logged[0]?.note ?? p.note} compact />
 			{(running || logged.length > 0) && (
 				<span
 					className="absolute top-2 right-2 grid size-5 place-items-center rounded-full bg-accent text-[11px] text-white"

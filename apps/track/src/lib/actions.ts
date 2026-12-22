@@ -128,25 +128,21 @@ export const entryFrom = (p: Preset, date: string, patch: Partial<Entry> = {}): 
 
 const clock = () => format(new Date(), "HH:mm");
 
-/** "HH:MM" shifted by `min` minutes, wrapping past midnight. */
-export function shiftClock(hhmm: string, min: number) {
-	const t = (Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5)) + min + 1440 * 2) % 1440;
-	return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
-}
-
 /**
- * A logged (not timed) entry: a start time alone never makes a running timer, so a missing
- * end becomes start + minutes. Only startNow leaves the end open.
+ * A logged (not timed) entry never runs. With minutes it can't anyway (see isRunning); a
+ * count-only one gets end = start, which lists show as the start alone. Only startNow leaves
+ * an open end with no minutes.
  */
 export const closeTimes = (e: Entry): Entry =>
-	e.timeFrom && !e.timeTo ? { ...e, timeTo: shiftClock(e.timeFrom, e.minutes) } : e;
+	e.timeFrom && !e.timeTo && !e.minutes ? { ...e, timeTo: e.timeFrom } : e;
 
-/** One tap, no sheet: finished just now, with the preset's default length. */
+/** "21:58", or "21:58–22:48" when an end was set (end = start means none). */
+export const clockRange = (e: Entry) =>
+	e.timeTo && e.timeTo !== e.timeFrom ? `${e.timeFrom}–${e.timeTo}` : (e.timeFrom ?? "");
+
+/** One tap, no sheet: logged at the current time with the preset's defaults. */
 export const logNow = (p: Preset) =>
-	save(
-		"entries",
-		entryFrom(p, todayStr(), { timeFrom: shiftClock(clock(), -p.defaultMin), timeTo: clock() }),
-	);
+	save("entries", closeTimes(entryFrom(p, todayStr(), { timeFrom: clock() })));
 
 /** Starts a timer: a start time with no end; End stamps the end and the minutes. */
 export const startNow = (p: Preset) =>

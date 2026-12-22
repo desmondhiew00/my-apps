@@ -224,16 +224,27 @@ export const LinkIcon = ({ className }: { className: string }) => (
 );
 
 /**
- * Small hints that a note has something inside, so it isn't forgotten: checklist progress,
+ * Small hints that a note has something inside, so it isn't forgotten: checklist (green once all ticked),
  * link count and a note mark (with its first line when `text`).
  */
-export function NoteBadges({ md, text = false }: { md: string | undefined; text?: boolean }) {
+export function NoteBadges({
+	md,
+	text = false,
+	compact = false,
+}: {
+	md: string | undefined;
+	text?: boolean;
+	/** Icons only (activity tiles). */
+	compact?: boolean;
+}) {
 	if (!md?.trim()) return null;
 	const { items, links, text: body } = splitNote(md);
 	const done = items.filter((i) => i.done).length;
 	const icon = "size-3.5 shrink-0";
 	return (
-		<span className="flex min-w-0 items-center gap-2 text-xs text-label-2 tabular-nums">
+		<span
+			className={`flex min-w-0 items-center text-xs text-label-2 tabular-nums ${compact ? "gap-1.5" : "gap-2"}`}
+		>
 			{items.length > 0 && (
 				<span
 					className={`flex shrink-0 items-center gap-0.5 ${done === items.length ? "text-success" : ""}`}
@@ -244,9 +255,6 @@ export function NoteBadges({ md, text = false }: { md: string | undefined; text?
 						<rect x="3.5" y="3.5" width="17" height="17" rx="4" />
 						<path d="m8 12 3 3 5-6" />
 					</Glyph>
-					<span aria-hidden>
-						{done}/{items.length}
-					</span>
 				</span>
 			)}
 			{links.length > 0 && (
@@ -256,7 +264,7 @@ export function NoteBadges({ md, text = false }: { md: string | undefined; text?
 					aria-label={`${links.length} link${links.length > 1 ? "s" : ""}`}
 				>
 					<LinkIcon className={icon} />
-					{links.length > 1 && <span aria-hidden>{links.length}</span>}
+					{links.length > 1 && !compact && <span aria-hidden>{links.length}</span>}
 				</span>
 			)}
 			{body && (

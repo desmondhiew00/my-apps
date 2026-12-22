@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
 import type { Entry } from "../../shared/schema";
-import { endEntry, isRunning } from "../lib/actions";
+import { clockRange, endEntry, isRunning } from "../lib/actions";
 import { formatMinutes, parseDate } from "../lib/dates";
 import { usePresetMap } from "../lib/queries";
 import { formatNumber } from "../lib/stats";
@@ -32,9 +32,7 @@ export function EntryList({
 				]
 					.filter(Boolean)
 					.join(" · ");
-				const when = e.timeFrom
-					? `${e.timeFrom}${e.timeTo ? `–${e.timeTo}` : ""}`
-					: format(e.createdAt, "HH:mm");
+				const when = e.timeFrom ? clockRange(e) : format(e.createdAt, "HH:mm");
 				return (
 					// Whole row tints on hover (End included); the link opts out of the global tint.
 					<li key={e.id} className="flex items-center transition-colors hover:bg-fill">
