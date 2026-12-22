@@ -45,10 +45,17 @@ It typechecks, tests, applies D1 migrations, builds and deploys.
 
 `SETUP_TOKEN` is a Worker secret that allows enrolling a passkey without being signed in.
 
+Secrets are write-only, so mint a fresh one each time (needs `wrangler login`):
+
 ```sh
-openssl rand -hex 32 | pnpm exec wrangler secret put SETUP_TOKEN
+T=$(openssl rand -hex 32) && echo "$T" | pnpm exec wrangler secret put SETUP_TOKEN && echo "https://track.desmondhiew.com/setup?token=$T"
 ```
 
-Then open `https://track.desmondhiew.com/setup?token=<token>` and create a passkey.
+Open the printed URL and create a passkey, then remove the token so it can't be reused:
+
+```sh
+pnpm exec wrangler secret delete SETUP_TOKEN
+```
+
 Same steps if every passkey is lost; your data is untouched. Add more passkeys from Settings
 while signed in.
