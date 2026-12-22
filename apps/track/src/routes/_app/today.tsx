@@ -48,7 +48,9 @@ function Today() {
 			<header className="mb-4">
 				<div className="flex items-center justify-between">
 					<p className="text-sm text-label-2">{format(new Date(), "EEEE, d MMM")}</p>
-					<SyncStatus />
+					<span className="md:hidden">
+						<SyncStatus />
+					</span>
 				</div>
 				<div className="flex items-baseline justify-between">
 					<h1 className="text-3xl font-bold">Today</h1>
