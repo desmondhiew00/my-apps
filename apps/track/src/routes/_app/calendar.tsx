@@ -63,7 +63,8 @@ function Calendar() {
 			set({ month: shiftMonth(month, dx < 0 ? 1 : -1), day: undefined });
 	};
 
-	const nav = "grid size-11 place-items-center text-2xl text-accent";
+	const nav =
+		"grid size-11 place-items-center text-2xl text-accent transition-opacity hover:opacity-60";
 	const dayEntries = entries
 		?.filter((e) => e.date === day)
 		.sort((a, b) => a.createdAt - b.createdAt);
@@ -101,7 +102,7 @@ function Calendar() {
 			<select
 				value={search.preset ?? ""}
 				onChange={(e) => set({ preset: e.target.value || undefined })}
-				className="mt-3 min-h-11 w-full rounded-xl bg-cell px-3 text-label"
+				className="mt-3 min-h-11 w-full rounded-xl bg-cell pl-4 text-label"
 				aria-label="Filter by activity"
 			>
 				<option value="">All activities</option>
@@ -177,7 +178,7 @@ function Calendar() {
 							<button
 								type="button"
 								onClick={() => setAdding(true)}
-								className="min-h-11 text-accent"
+								className="min-h-11 text-accent transition-opacity hover:opacity-60"
 							>
 								Add
 							</button>

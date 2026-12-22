@@ -49,7 +49,6 @@ function Sidebar() {
 		<aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-separator/60 bg-sidebar backdrop-blur-2xl backdrop-saturate-150 md:flex">
 			<div className="px-5 pt-5 pb-3 text-[15px] font-semibold tracking-tight">Track</div>
 			<nav className="flex-1 px-2.5" aria-label="Main">
-				<h2 className="px-2.5 pb-1 text-[11px] font-semibold text-label-2">Library</h2>
 				<ul className="space-y-0.5">
 					{tabs.map((t) => (
 						<li key={t.to}>

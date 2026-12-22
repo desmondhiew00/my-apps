@@ -2,6 +2,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { DurationPicker, TimeRange } from "../../components/DurationPicker";
 import { Note } from "../../components/Note";
+import { DateField } from "../../components/Pickers";
 import { BackHeader, CellButton, Section } from "../../components/ui";
 import { parseDate, todayStr } from "../../lib/dates";
 import { remove, update } from "../../lib/db";
@@ -47,16 +48,10 @@ function EntryPage() {
 
 			<Section>
 				<li>
-					<label className="flex min-h-11 items-center justify-between px-4">
+					<div className="flex min-h-11 items-center justify-between px-4">
 						<span>Date</span>
-						<input
-							type="date"
-							value={entry.date}
-							max={todayStr()}
-							onChange={(e) => e.target.value && set({ date: e.target.value })}
-							className="bg-transparent text-accent"
-						/>
-					</label>
+						<DateField value={entry.date} max={todayStr()} onChange={(date) => set({ date })} />
+					</div>
 				</li>
 			</Section>
 

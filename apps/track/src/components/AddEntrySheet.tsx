@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useState } from "react";
 import type { Preset } from "../../shared/schema";
@@ -7,6 +8,7 @@ import { db, save } from "../lib/db";
 import { taskCounts, uncheckAll } from "../lib/tasks";
 import { DurationPicker, TimeRange } from "./DurationPicker";
 import { Note } from "./Note";
+import { DateField } from "./Pickers";
 import { Sheet } from "./Sheet";
 import { inputClass } from "./ui";
 
@@ -56,10 +58,11 @@ export function AddEntrySheet({ open, onClose, presetId, date: initialDate, grou
 	const [showNote, setShowNote] = useState(false);
 	const presets = useLoggablePresets(groupId, date);
 
-	const pick = (p: Preset) => {
+	const pick = (p: Preset, day = date) => {
 		setPreset(p);
 		setMinutes(p.defaultMin);
-		setTimes({ timeFrom: "", timeTo: "" });
+		// Stamp the log time when logging for today; clearable in the time row.
+		setTimes({ timeFrom: day === todayStr() ? format(new Date(), "HH:mm") : "", timeTo: "" });
 		setNote(uncheckAll(p.note));
 	};
 
@@ -83,7 +86,7 @@ export function AddEntrySheet({ open, onClose, presetId, date: initialDate, grou
 		setShowNote(false);
 		setNewName("");
 		setPreset(undefined);
-		if (presetId) db.presets.get(presetId).then((p) => p && pick(p));
+		if (presetId) db.presets.get(presetId).then((p) => p && pick(p, initialDate ?? todayStr()));
 	}, [open]);
 
 	const submit = async () => {
@@ -132,7 +135,10 @@ export function AddEntrySheet({ open, onClose, presetId, date: initialDate, grou
 								className={inputClass}
 							/>
 							{newName.trim() && (
-								<button type="submit" className="min-h-11 px-4 text-accent">
+								<button
+									type="submit"
+									className="min-h-11 px-4 text-accent transition-opacity hover:opacity-60"
+								>
 									Log
 								</button>
 							)}
@@ -187,16 +193,10 @@ export function AddEntrySheet({ open, onClose, presetId, date: initialDate, grou
 						)}
 					</div>
 
-					<label className="mt-4 flex min-h-11 items-center justify-between rounded-xl bg-cell px-4">
+					<div className="mt-4 flex min-h-11 items-center justify-between rounded-xl bg-cell px-4">
 						<span>Date</span>
-						<input
-							type="date"
-							value={date}
-							max={todayStr()}
-							onChange={(e) => e.target.value && setDate(e.target.value)}
-							className="bg-transparent text-accent"
-						/>
-					</label>
+						<DateField value={date} max={todayStr()} onChange={setDate} />
+					</div>
 
 					<div className="mt-4 flex gap-3">
 						{!presetId && (

@@ -21,6 +21,11 @@ export function Section({
 
 export const cellClass = "flex min-h-11 w-full items-center gap-3 px-4 text-left";
 
+/** Row holding a link plus MoveButtons: the whole row tints on hover, so the link
+ * opts out of the global hover tint (any `hover:` class does). */
+export const sortRowClass = "flex items-center transition-colors hover:bg-fill";
+export const sortLinkClass = `${cellClass} min-w-0 flex-1 hover:bg-transparent`;
+
 export function CellButton({ className = "", ...props }: ComponentProps<"button">) {
 	return (
 		<li>
@@ -35,7 +40,7 @@ export function BackHeader({ title, onBack }: { title: string; onBack: () => voi
 			<button
 				type="button"
 				onClick={onBack}
-				className="-ml-1 inline-flex min-h-11 items-center text-accent"
+				className="-ml-1 inline-flex min-h-11 items-center text-accent transition-opacity hover:opacity-60"
 			>
 				‹ Back
 			</button>
@@ -54,7 +59,8 @@ export function MoveButtons({
 	first: boolean;
 	last: boolean;
 }) {
-	const btn = "grid size-11 place-items-center text-label-2 disabled:opacity-25";
+	const btn =
+		"grid size-11 place-items-center text-label-2 transition-colors hover:text-label disabled:opacity-25";
 	return (
 		<span className="flex shrink-0">
 			<button

@@ -1,7 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { SyncStatus } from "../../../components/SyncStatus";
-import { CellButton, cellClass, MoveButtons, Section } from "../../../components/ui";
+import {
+	CellButton,
+	cellClass,
+	MoveButtons,
+	Section,
+	sortLinkClass,
+	sortRowClass,
+} from "../../../components/ui";
 import { createGroup, move } from "../../../lib/actions";
 import { ApiError, api } from "../../../lib/api";
 import {
@@ -111,7 +118,11 @@ function Settings() {
 			{expired && (
 				<div className="mt-4 rounded-xl bg-cell p-4">
 					Session expired.{" "}
-					<Link to="/login" onClick={markSignedOut} className="text-accent">
+					<Link
+						to="/login"
+						onClick={markSignedOut}
+						className="text-accent transition-opacity hover:opacity-60"
+					>
 						Sign in again
 					</Link>
 				</div>
@@ -120,11 +131,11 @@ function Settings() {
 
 			<Section title="Groups">
 				{groups?.map((g, i) => (
-					<li key={g.id} className="flex items-center">
+					<li key={g.id} className={sortRowClass}>
 						<Link
 							to="/settings/groups/$groupId"
 							params={{ groupId: g.id }}
-							className={`${cellClass} min-w-0 flex-1 ${g.archived ? "opacity-50" : ""}`}
+							className={`${sortLinkClass} ${g.archived ? "opacity-50" : ""}`}
 						>
 							<span className="truncate">
 								{g.emoji} {g.name}
@@ -152,7 +163,11 @@ function Settings() {
 			<h2 className="mt-6 mb-1 px-4 text-xs text-label-2 uppercase">Sync</h2>
 			<div className="flex min-h-11 items-center justify-between rounded-xl bg-cell px-4">
 				<SyncStatus showLabel />
-				<button type="button" onClick={() => requestSync()} className="min-h-11 text-accent">
+				<button
+					type="button"
+					onClick={() => requestSync()}
+					className="min-h-11 text-accent transition-opacity hover:opacity-60"
+				>
 					Sync now
 				</button>
 			</div>
@@ -173,7 +188,11 @@ function Settings() {
 							</span>
 						</button>
 						{passkeys.length > 1 && (
-							<button type="button" onClick={() => remove(p)} className="min-h-11 px-2 text-danger">
+							<button
+								type="button"
+								onClick={() => remove(p)}
+								className="min-h-11 px-2 text-danger transition-opacity hover:opacity-60"
+							>
 								Remove
 							</button>
 						)}

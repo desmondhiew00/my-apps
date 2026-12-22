@@ -1,11 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { EmojiField } from "../../../components/Pickers";
 import {
 	BackHeader,
 	CellButton,
-	cellClass,
 	inputClass,
 	MoveButtons,
 	Section,
+	sortLinkClass,
+	sortRowClass,
 } from "../../../components/ui";
 import { countEntries, createPreset, deleteGroup, move } from "../../../lib/actions";
 import { db, update as updateRow } from "../../../lib/db";
@@ -51,15 +53,10 @@ function GroupPage() {
 
 			<Section title="Group">
 				<li className="flex items-center">
-					<input
-						key={`e${group.updatedAt}`}
-						defaultValue={group.emoji}
-						maxLength={8}
-						aria-label="Emoji"
-						onBlur={(e) =>
-							e.target.value.trim() !== group.emoji && update({ emoji: e.target.value.trim() })
-						}
-						className={`${inputClass} w-16 border-r border-separator text-center`}
+					<EmojiField
+						value={group.emoji}
+						onChange={(v) => v !== group.emoji && update({ emoji: v })}
+						className="min-h-11 w-16 shrink-0 border-r border-separator text-xl hover:bg-fill"
 					/>
 					<input
 						key={`n${group.updatedAt}`}
@@ -78,11 +75,11 @@ function GroupPage() {
 
 			<Section title="Activities">
 				{presets?.map((p, i) => (
-					<li key={p.id} className="flex items-center">
+					<li key={p.id} className={sortRowClass}>
 						<Link
 							to="/settings/presets/$presetId"
 							params={{ presetId: p.id }}
-							className={`${cellClass} min-w-0 flex-1 ${p.archived ? "opacity-50" : ""}`}
+							className={`${sortLinkClass} ${p.archived ? "opacity-50" : ""}`}
 						>
 							<span className="size-3 shrink-0 rounded-full" style={{ background: p.color }} />
 							<span className="truncate">

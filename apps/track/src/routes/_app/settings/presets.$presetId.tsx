@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Note } from "../../../components/Note";
+import { EmojiField } from "../../../components/Pickers";
 import { BackHeader, CellButton, inputClass, Section } from "../../../components/ui";
 import { WeekdayPicker } from "../../../components/WeekdayPicker";
 import { countEntries, deletePreset, updatePreset } from "../../../lib/actions";
@@ -7,18 +8,28 @@ import { useGroups, usePreset } from "../../../lib/queries";
 
 export const Route = createFileRoute("/_app/settings/presets/$presetId")({ component: PresetPage });
 
-// iOS system colors
-const COLORS = [
-	"#ff3b30",
-	"#ff9500",
-	"#ffcc00",
-	"#34c759",
-	"#00c7be",
-	"#30b0c7",
-	"#007aff",
-	"#5856d6",
-	"#af52de",
-	"#ff2d55",
+// iOS system colors, then earthier tones (coffee, food, outdoors). Any other colour via the picker.
+const COLORS: [string, string][] = [
+	["#ff3b30", "Red"],
+	["#ff9500", "Orange"],
+	["#ffcc00", "Yellow"],
+	["#34c759", "Green"],
+	["#00c7be", "Mint"],
+	["#30b0c7", "Teal"],
+	["#32ade6", "Cyan"],
+	["#007aff", "Blue"],
+	["#5856d6", "Indigo"],
+	["#af52de", "Purple"],
+	["#ff2d55", "Pink"],
+	["#a2845e", "Brown"],
+	["#6f4e37", "Coffee"],
+	["#d4a373", "Sand"],
+	["#8a9a5b", "Olive"],
+	["#2e7d32", "Forest"],
+	["#1f3a93", "Navy"],
+	["#f4a3b5", "Rose"],
+	["#5b6b7a", "Slate"],
+	["#8e8e93", "Gray"],
 ];
 
 function PresetPage() {
@@ -48,21 +59,17 @@ function PresetPage() {
 
 			<Section title="Activity" footer="Default minutes 0 = counted without duration.">
 				<li className="flex items-center">
-					<input
-						key={`i${preset.updatedAt}`}
-						defaultValue={preset.icon}
-						maxLength={8}
-						aria-label="Emoji"
-						onBlur={(e) =>
-							e.target.value.trim() !== preset.icon && update({ icon: e.target.value.trim() })
-						}
-						className={`${inputClass} w-16 border-r border-separator text-center`}
+					<EmojiField
+						value={preset.icon}
+						onChange={(v) => v !== preset.icon && update({ icon: v })}
+						className="min-h-11 w-16 shrink-0 border-r border-separator text-xl hover:bg-fill"
 					/>
 					<input
 						key={`n${preset.updatedAt}`}
 						defaultValue={preset.name}
 						maxLength={50}
 						aria-label="Name"
+						placeholder="Name"
 						onBlur={(e) =>
 							e.target.value.trim() &&
 							e.target.value.trim() !== preset.name &&
@@ -89,17 +96,45 @@ function PresetPage() {
 					/>
 				</li>
 				<li className="flex flex-wrap gap-2 p-4">
-					{COLORS.map((c) => (
+					{COLORS.map(([c, name]) => (
 						<button
 							key={c}
 							type="button"
-							aria-label={c}
+							aria-label={name}
+							title={name}
 							aria-pressed={preset.color === c}
 							onClick={() => update({ color: c })}
-							className={`size-11 rounded-full ${preset.color === c ? "ring-2 ring-label ring-offset-2 ring-offset-cell" : ""}`}
+							className={`size-11 rounded-full transition-transform hover:scale-110 ${preset.color === c ? "ring-2 ring-label ring-offset-2 ring-offset-cell" : ""}`}
 							style={{ background: c }}
 						/>
 					))}
+					{/* Native colour picker for anything not in the palette. */}
+					<label
+						title="Custom colour"
+						className={`relative grid size-11 cursor-pointer place-items-center rounded-full transition-transform hover:scale-110 ${
+							COLORS.some(([c]) => c === preset.color)
+								? ""
+								: "ring-2 ring-label ring-offset-2 ring-offset-cell"
+						}`}
+						style={{
+							background: COLORS.some(([c]) => c === preset.color)
+								? "conic-gradient(red, yellow, lime, aqua, blue, magenta, red)"
+								: preset.color,
+						}}
+					>
+						<input
+							type="color"
+							key={preset.color}
+							defaultValue={preset.color}
+							// Native "change" fires once when the picker closes; React's onChange fires
+							// on every drag tick, and each save rewrites this activity's entries.
+							ref={(el) => {
+								if (el) el.onchange = () => update({ color: el.value });
+							}}
+							aria-label="Custom colour"
+							className="absolute inset-0 size-full cursor-pointer opacity-0"
+						/>
+					</label>
 				</li>
 			</Section>
 
@@ -126,7 +161,7 @@ function PresetPage() {
 					<select
 						value={preset.groupId}
 						onChange={(e) => update({ groupId: e.target.value })}
-						className="min-h-11 w-full bg-transparent text-label outline-none"
+						className="min-h-11 w-full bg-transparent text-label outline-none [--chevron-x:0px]"
 						aria-label="Group"
 					>
 						{groups?.map((g) => (

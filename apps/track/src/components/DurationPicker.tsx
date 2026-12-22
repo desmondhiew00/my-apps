@@ -1,4 +1,5 @@
 import { formatMinutes, minutesBetween } from "../lib/dates";
+import { TimeField } from "./Pickers";
 
 const CHIPS = [0, 10, 15, 20, 30, 45, 60, 90];
 const clamp = (n: number) => Math.min(1440, Math.max(0, Math.round(n)));
@@ -90,26 +91,29 @@ export function TimeRange({
 }: Partial<Times> & { onChange: (patch: Times & { minutes?: number }) => void }) {
 	const set = (t: Times) =>
 		onChange(t.timeFrom && t.timeTo ? { ...t, minutes: minutesBetween(t.timeFrom, t.timeTo) } : t);
-	const input = "min-h-11 bg-transparent text-accent";
 	return (
 		<div className="flex items-center justify-between gap-2 px-4">
 			<span>Time</span>
 			<span className="flex items-center gap-1">
-				<input
-					type="time"
+				<TimeField
 					value={timeFrom}
-					onChange={(e) => set({ timeFrom: e.target.value, timeTo })}
-					className={input}
-					aria-label="From"
+					onChange={(v) => set({ timeFrom: v, timeTo })}
+					ariaLabel="From"
 				/>
 				<span className="text-label-2">–</span>
-				<input
-					type="time"
-					value={timeTo}
-					onChange={(e) => set({ timeFrom, timeTo: e.target.value })}
-					className={input}
-					aria-label="To"
-				/>
+				<TimeField value={timeTo} onChange={(v) => set({ timeFrom, timeTo: v })} ariaLabel="To" />
+				{(timeFrom || timeTo) && (
+					<button
+						type="button"
+						onClick={() => onChange({ timeFrom: "", timeTo: "" })}
+						aria-label="Clear time"
+						className="-mr-2 grid size-11 cursor-pointer place-items-center text-label-2 transition-colors hover:text-label"
+					>
+						<svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden>
+							<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm3.7 12.3a1 1 0 0 1-1.4 1.4L12 13.4l-2.3 2.3a1 1 0 0 1-1.4-1.4l2.3-2.3-2.3-2.3a1 1 0 0 1 1.4-1.4l2.3 2.3 2.3-2.3a1 1 0 0 1 1.4 1.4L13.4 12Z" />
+						</svg>
+					</button>
+				)}
 			</span>
 		</div>
 	);

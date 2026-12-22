@@ -73,7 +73,7 @@ export default function NoteEditor({ value, onChange, placeholder }: Props) {
 							type="button"
 							onMouseDown={(e) => e.preventDefault()}
 							onClick={() => insert(t.prefix)}
-							className="min-h-11 px-2 text-sm text-label-2"
+							className="min-h-11 px-2 text-sm text-label-2 transition-colors hover:text-label"
 						>
 							{t.label}
 						</button>
@@ -85,7 +85,7 @@ export default function NoteEditor({ value, onChange, placeholder }: Props) {
 						if (editing) commit();
 						setEditing(!editing);
 					}}
-					className="min-h-11 px-2 font-semibold text-accent"
+					className="min-h-11 px-2 font-semibold text-accent transition-opacity hover:opacity-60"
 				>
 					{editing ? "Done" : "Edit"}
 				</button>

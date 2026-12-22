@@ -62,7 +62,7 @@ function Today() {
 			</header>
 
 			{scheduled && scheduled.length > 0 && (
-				<section className="grid grid-cols-2 gap-3">
+				<section className="grid grid-cols-1 gap-2 sm:grid-cols-2">
 					{scheduled.map((p) => {
 						const done = logged(p.id);
 						return (
@@ -70,17 +70,36 @@ function Today() {
 								key={p.id}
 								type="button"
 								onClick={() => setSheet({ presetId: p.id })}
-								className="relative flex min-h-24 flex-col justify-between overflow-hidden rounded-2xl bg-cell p-3 pl-4 text-left"
+								className="flex min-h-16 cursor-pointer items-center gap-3 rounded-xl bg-cell px-3 text-left transition duration-150 hover:bg-[color-mix(in_srgb,var(--color-cell),var(--color-label)_5%)] motion-safe:active:scale-[0.98]"
 							>
-								<span className="absolute inset-y-0 left-0 w-1.5" style={{ background: p.color }} />
-								<span className="text-2xl">{p.icon}</span>
-								<span className="font-semibold">{p.name}</span>
-								<span className="text-xs text-label-2">
-									{done || (p.defaultMin ? `${p.defaultMin}m` : "count")}
+								<span
+									className="grid size-10 shrink-0 place-items-center rounded-full text-xl"
+									style={{ background: `color-mix(in srgb, ${p.color} 18%, transparent)` }}
+								>
+									{p.icon || (
+										<span className="size-2.5 rounded-full" style={{ background: p.color }} />
+									)}
+								</span>
+								<span className="min-w-0 flex-1">
+									<span className="block truncate font-medium">{p.name}</span>
+									<span className="block text-xs text-label-2">
+										{done || (p.defaultMin ? `${p.defaultMin}m` : "count")}
+									</span>
 								</span>
 								{done && (
-									<span className="absolute top-3 right-3 grid size-6 place-items-center rounded-full bg-[#34c759] text-xs text-white">
-										✓
+									<span className="grid size-5 shrink-0 place-items-center rounded-full bg-[#34c759] text-white">
+										<svg
+											viewBox="0 0 24 24"
+											className="size-3.5"
+											fill="none"
+											stroke="currentColor"
+											strokeWidth={3}
+											strokeLinecap="round"
+											strokeLinejoin="round"
+											aria-label="Logged"
+										>
+											<path d="m5 12 5 5L20 7" />
+										</svg>
 									</span>
 								)}
 							</button>
