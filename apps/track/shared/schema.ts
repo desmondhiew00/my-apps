@@ -28,7 +28,11 @@ export type Entry = Base & {
 	color: string;
 	/** YYYY-MM-DD, device-local date. */
 	date: string;
+	/** 0 = no duration; the entry just counts an occurrence. */
 	minutes: number;
+	/** Optional "HH:MM" clock range; "" or missing (older rows) = not set. */
+	timeFrom?: string;
+	timeTo?: string;
 	note: string;
 };
 
@@ -65,6 +69,8 @@ export const COLUMNS: { [K in TableName]: (keyof Tables[K])[] } = {
 		"color",
 		"date",
 		"minutes",
+		"timeFrom",
+		"timeTo",
 		"note",
 		"deleted",
 		"createdAt",
@@ -83,6 +89,8 @@ const int = (v: unknown, min: number, max: number) =>
 	Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
 const flag = (v: unknown) => v === 0 || v === 1;
 const ts = (v: unknown) => int(v, 0, 8.64e15);
+const time = (v: unknown) =>
+	v === undefined || v === "" || (typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v));
 const color = (v: unknown) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
 const base = (r: R) => id(r.id) && ts(r.createdAt) && ts(r.updatedAt) && flag(r.deleted);
 
@@ -110,5 +118,7 @@ export const isValid: { [K in TableName]: (r: R) => r is Tables[K] } = {
 		typeof r.date === "string" &&
 		/^\d{4}-\d{2}-\d{2}$/.test(r.date) &&
 		int(r.minutes, 0, 1440) &&
+		time(r.timeFrom) &&
+		time(r.timeTo) &&
 		str(r.note, MAX_NOTE),
 };

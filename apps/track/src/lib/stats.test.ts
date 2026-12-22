@@ -55,10 +55,13 @@ describe("activityStats", () => {
 			e("2026-12-01", 15, "#f00", "guitar"),
 			e("2026-12-03", 30, "#f00", "guitar"),
 			e("2026-12-02", 100, "#0f0", "gym"),
+			e("2026-12-02", 0, "#00f", "coffee"),
+			e("2026-12-02", 0, "#00f", "coffee"),
 		]);
 		expect(stats).toEqual([
-			{ presetId: "gym", total: 100, days: 1, avgPerDay: 100 },
-			{ presetId: "guitar", total: 75, days: 2, avgPerDay: 38 },
+			{ presetId: "gym", total: 100, count: 1, days: 1, avgPerDay: 100 },
+			{ presetId: "guitar", total: 75, count: 3, days: 2, avgPerDay: 38 },
+			{ presetId: "coffee", total: 0, count: 2, days: 1, avgPerDay: 0 },
 		]);
 	});
 });

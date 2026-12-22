@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatMinutes, monthGrid, shiftMonth, toDateStr, weekdayOf } from "./dates";
+import {
+	formatMinutes,
+	minutesBetween,
+	monthGrid,
+	shiftMonth,
+	toDateStr,
+	weekdayOf,
+} from "./dates";
 
 describe("dates", () => {
 	it("formats local dates without UTC shifts", () => {
@@ -30,5 +37,11 @@ describe("dates", () => {
 	it("shifts months across years", () => {
 		expect(shiftMonth("2026-12", 1)).toBe("2027-01");
 		expect(shiftMonth("2026-01", -1)).toBe("2025-12");
+	});
+
+	it("computes minutes between clock times, across midnight", () => {
+		expect(minutesBetween("09:15", "10:45")).toBe(90);
+		expect(minutesBetween("23:30", "00:15")).toBe(45);
+		expect(minutesBetween("08:00", "08:00")).toBe(0);
 	});
 });

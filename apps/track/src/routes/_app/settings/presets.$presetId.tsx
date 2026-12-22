@@ -47,7 +47,7 @@ function PresetPage() {
 		<>
 			<BackHeader title={`${preset.icon} ${preset.name}`} onBack={() => navigate(back)} />
 
-			<Section title="Activity">
+			<Section title="Activity" footer="Default minutes 0 = counted without duration.">
 				<li className="flex items-center">
 					<input
 						key={`i${preset.updatedAt}`}

@@ -37,8 +37,11 @@ function Today() {
 	const total = entries?.reduce((s, e) => s + e.minutes, 0) ?? 0;
 	const wd = weekdayOf(today);
 	const scheduled = presets?.filter((p) => p.days.includes(wd));
-	const loggedMin = (id: string) =>
-		entries?.filter((e) => e.presetId === id).reduce((s, e) => s + e.minutes, 0) ?? 0;
+	const logged = (id: string) => {
+		const es = entries?.filter((e) => e.presetId === id) ?? [];
+		const min = es.reduce((s, e) => s + e.minutes, 0);
+		return !es.length ? "" : min ? `logged ${formatMinutes(min)}` : `logged ×${es.length}`;
+	};
 
 	return (
 		<>
@@ -59,7 +62,7 @@ function Today() {
 			{scheduled && scheduled.length > 0 && (
 				<section className="grid grid-cols-2 gap-3">
 					{scheduled.map((p) => {
-						const logged = loggedMin(p.id);
+						const done = logged(p.id);
 						return (
 							<button
 								key={p.id}
@@ -71,9 +74,9 @@ function Today() {
 								<span className="text-2xl">{p.icon}</span>
 								<span className="font-semibold">{p.name}</span>
 								<span className="text-xs text-label-2">
-									{logged ? `logged ${formatMinutes(logged)}` : `${p.defaultMin}m`}
+									{done || (p.defaultMin ? `${p.defaultMin}m` : "count")}
 								</span>
-								{logged > 0 && (
+								{done && (
 									<span className="absolute top-3 right-3 grid size-6 place-items-center rounded-full bg-[#34c759] text-xs text-white">
 										✓
 									</span>

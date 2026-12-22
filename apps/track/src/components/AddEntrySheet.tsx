@@ -1,12 +1,14 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useState } from "react";
 import type { Preset } from "../../shared/schema";
+import { createPreset } from "../lib/actions";
 import { todayStr, weekdayOf } from "../lib/dates";
 import { db, save } from "../lib/db";
 import { taskCounts, uncheckAll } from "../lib/tasks";
-import { DurationPicker } from "./DurationPicker";
+import { DurationPicker, TimeRange } from "./DurationPicker";
 import { Note } from "./Note";
 import { Sheet } from "./Sheet";
+import { inputClass } from "./ui";
 
 type Props = {
 	open: boolean;
@@ -48,6 +50,8 @@ export function AddEntrySheet({ open, onClose, presetId, date: initialDate, grou
 	const [date, setDate] = useState(initialDate ?? todayStr());
 	const [preset, setPreset] = useState<Preset>();
 	const [minutes, setMinutes] = useState(0);
+	const [times, setTimes] = useState({ timeFrom: "", timeTo: "" });
+	const [newName, setNewName] = useState("");
 	const [note, setNote] = useState("");
 	const [showNote, setShowNote] = useState(false);
 	const presets = useLoggablePresets(groupId, date);
@@ -55,7 +59,20 @@ export function AddEntrySheet({ open, onClose, presetId, date: initialDate, grou
 	const pick = (p: Preset) => {
 		setPreset(p);
 		setMinutes(p.defaultMin);
+		setTimes({ timeFrom: "", timeTo: "" });
 		setNote(uncheckAll(p.note));
+	};
+
+	/** Logs something without a preset: reuses a same-named one, else adds it to the group. */
+	const pickNew = async () => {
+		const name = newName.trim();
+		if (!name) return;
+		const existing = presets?.find((p) => p.name.toLowerCase() === name.toLowerCase());
+		if (existing) return pick(existing);
+		const gid =
+			groupId ?? (await db.groups.filter((g) => !g.deleted && !g.archived).sortBy("sort"))[0]?.id;
+		if (!gid) return alert("Add a group in Settings first.");
+		pick(await createPreset(gid, { name, icon: "", defaultMin: 0 }));
 	};
 
 	// Reset each time the sheet opens.
@@ -64,6 +81,7 @@ export function AddEntrySheet({ open, onClose, presetId, date: initialDate, grou
 		if (!open) return;
 		setDate(initialDate ?? todayStr());
 		setShowNote(false);
+		setNewName("");
 		setPreset(undefined);
 		if (presetId) db.presets.get(presetId).then((p) => p && pick(p));
 	}, [open]);
@@ -78,6 +96,7 @@ export function AddEntrySheet({ open, onClose, presetId, date: initialDate, grou
 			color: preset.color,
 			date,
 			minutes,
+			...times,
 			note,
 			deleted: 0,
 			createdAt: now,
@@ -92,13 +111,33 @@ export function AddEntrySheet({ open, onClose, presetId, date: initialDate, grou
 		<Sheet
 			open={open}
 			onClose={onClose}
-			title={preset ? `${preset.icon} ${preset.name}` : "Log activity"}
+			title={preset ? `${preset.icon} ${preset.name}`.trim() : "Log activity"}
 		>
 			{!preset ? (
 				<ul className="mt-2 divide-y divide-separator overflow-hidden rounded-xl bg-cell">
-					{presets?.length === 0 && (
-						<li className="p-4 text-label-2">No activities yet. Add some in Settings.</li>
-					)}
+					<li>
+						<form
+							className="flex items-center"
+							onSubmit={(e) => {
+								e.preventDefault();
+								pickNew();
+							}}
+						>
+							<input
+								value={newName}
+								onChange={(e) => setNewName(e.target.value)}
+								maxLength={50}
+								placeholder="New activity…"
+								aria-label="New activity name"
+								className={inputClass}
+							/>
+							{newName.trim() && (
+								<button type="submit" className="min-h-11 px-4 text-accent">
+									Log
+								</button>
+							)}
+						</form>
+					</li>
 					{presets?.map((p) => (
 						<li key={p.id}>
 							<button
@@ -107,8 +146,10 @@ export function AddEntrySheet({ open, onClose, presetId, date: initialDate, grou
 								className="flex min-h-12 w-full items-center gap-3 px-4 text-left"
 							>
 								<span className="size-3 shrink-0 rounded-full" style={{ background: p.color }} />
-								<span className="flex-1 truncate">{`${p.icon} ${p.name}`}</span>
-								<span className="text-sm text-label-2">{p.defaultMin}m</span>
+								<span className="flex-1 truncate">{`${p.icon} ${p.name}`.trim()}</span>
+								<span className="text-sm text-label-2">
+									{p.defaultMin ? `${p.defaultMin}m` : "count"}
+								</span>
 							</button>
 						</li>
 					))}
@@ -117,6 +158,15 @@ export function AddEntrySheet({ open, onClose, presetId, date: initialDate, grou
 				<>
 					<div className="mt-2 overflow-hidden rounded-xl bg-cell">
 						<DurationPicker value={minutes} onChange={setMinutes} />
+						<div className="border-t border-separator">
+							<TimeRange
+								{...times}
+								onChange={({ minutes: m, ...t }) => {
+									setTimes(t);
+									if (m !== undefined) setMinutes(m);
+								}}
+							/>
+						</div>
 					</div>
 
 					<div className="mt-4 overflow-hidden rounded-xl bg-cell">

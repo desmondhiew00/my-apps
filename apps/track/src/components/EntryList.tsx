@@ -39,7 +39,15 @@ export function EntryList({ entries, empty }: { entries: Entry[] | undefined; em
 									{t.done}/{t.total}
 								</span>
 							)}
-							<span className="tabular-nums text-label-2">{formatMinutes(e.minutes)}</span>
+							<span className="text-right text-label-2 tabular-nums">
+								{e.minutes > 0 && <span className="block">{formatMinutes(e.minutes)}</span>}
+								{e.timeFrom && (
+									<span className="block text-xs">
+										{e.timeFrom}
+										{e.timeTo && `–${e.timeTo}`}
+									</span>
+								)}
+							</span>
 						</Link>
 					</li>
 				);

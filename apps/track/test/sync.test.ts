@@ -49,6 +49,8 @@ const entry = (o: Partial<Entry> = {}): Entry => ({
 	color: "#ff9500",
 	date: "2026-12-21",
 	minutes: 50,
+	timeFrom: "",
+	timeTo: "",
 	note: "",
 	deleted: 0,
 	createdAt: 1,
@@ -83,6 +85,12 @@ describe("sync", () => {
 		expect(res.groups).toEqual([group()]);
 		expect(res.presets).toEqual([preset()]);
 		expect(res.entries).toEqual([entry()]);
+	});
+
+	it("accepts entries from older clients without times", async () => {
+		const { timeFrom, timeTo, ...old } = entry();
+		expect((await push({ entries: [old] })).status).toBe(200);
+		expect((await pull()).entries).toEqual([entry()]);
 	});
 
 	it("keeps the newer write (last-write-wins)", async () => {
@@ -120,6 +128,7 @@ describe("sync", () => {
 			{ groups: [{ ...group(), name: 5 }] },
 			{ entries: [entry({ date: "21/12/2026" })] },
 			{ entries: [entry({ minutes: -1 })] },
+			{ entries: [entry({ timeFrom: "25:00" })] },
 			{ presets: [preset({ days: [7] })] },
 			{ presets: [preset({ color: "red" })] },
 			{ entries: [entry({ note: "x".repeat(20_001) })] },

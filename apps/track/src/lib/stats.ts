@@ -36,14 +36,22 @@ export function periodRange(period: Period, today: string): [string, string] {
 	return [from, today];
 }
 
-export type ActivityStat = { presetId: string; total: number; days: number; avgPerDay: number };
+export type ActivityStat = {
+	presetId: string;
+	total: number;
+	/** Number of entries; the headline figure for activities logged without duration. */
+	count: number;
+	days: number;
+	avgPerDay: number;
+};
 
-/** Per-activity totals, distinct days logged and average per logged day; busiest first. */
+/** Per-activity totals, entry count, distinct days logged and average per logged day; busiest first. */
 export function activityStats(entries: Entry[]): ActivityStat[] {
-	const by = new Map<string, { total: number; days: Set<string> }>();
+	const by = new Map<string, { total: number; count: number; days: Set<string> }>();
 	for (const e of entries) {
-		const s = by.get(e.presetId) ?? { total: 0, days: new Set<string>() };
+		const s = by.get(e.presetId) ?? { total: 0, count: 0, days: new Set<string>() };
 		s.total += e.minutes;
+		s.count++;
 		s.days.add(e.date);
 		by.set(e.presetId, s);
 	}
@@ -51,10 +59,11 @@ export function activityStats(entries: Entry[]): ActivityStat[] {
 		.map(([presetId, s]) => ({
 			presetId,
 			total: s.total,
+			count: s.count,
 			days: s.days.size,
 			avgPerDay: Math.round(s.total / s.days.size),
 		}))
-		.sort((a, b) => b.total - a.total);
+		.sort((a, b) => b.total - a.total || b.count - a.count);
 }
 
 /** Minutes per Monday-start week for the `weeks` weeks ending with the week of `today`. */

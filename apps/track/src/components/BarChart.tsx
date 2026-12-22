@@ -1,14 +1,17 @@
-import { format } from "date-fns";
+import { format, startOfWeek } from "date-fns";
 import { useState } from "react";
-import { formatMinutes, parseDate } from "../lib/dates";
+import { formatMinutes, parseDate, toDateStr } from "../lib/dates";
 
-/** Minutes per week as SVG bars; tap a bar to see its value. */
+/** Minutes (or entry counts) per week as SVG bars; tap a bar to see its value. */
 export function BarChart({
 	data,
 	color,
+	count,
 }: {
 	data: { weekStart: string; minutes: number }[];
 	color: string;
+	/** Values are counts, not minutes. */
+	count?: boolean;
 }) {
 	const [selected, setSelected] = useState<number | null>(null);
 	const max = Math.max(1, ...data.map((d) => d.minutes));
@@ -19,14 +22,16 @@ export function BarChart({
 		<div className="p-4">
 			<p className="mb-2 text-sm text-label-2">
 				Week of {format(parseDate(pick.weekStart), "d MMM")}:{" "}
-				<span className="font-semibold text-label">{formatMinutes(pick.minutes)}</span>
+				<span className="font-semibold text-label">
+					{count ? `×${pick.minutes}` : formatMinutes(pick.minutes)}
+				</span>
 			</p>
 			<svg
 				viewBox="0 0 100 50"
 				preserveAspectRatio="none"
 				className="h-40 w-full"
 				role="img"
-				aria-label="Minutes per week"
+				aria-label={count ? "Times per week" : "Minutes per week"}
 			>
 				{data.map((d, i) => {
 					const h = (d.minutes / max) * 48;
@@ -49,7 +54,11 @@ export function BarChart({
 			</svg>
 			<div className="mt-1 flex justify-between text-xs text-label-2">
 				<span>{format(parseDate(data[0].weekStart), "d MMM")}</span>
-				<span>This week</span>
+				<span>
+					{data.at(-1)?.weekStart === toDateStr(startOfWeek(new Date(), { weekStartsOn: 1 }))
+						? "This week"
+						: format(parseDate(data[data.length - 1].weekStart), "d MMM")}
+				</span>
 			</div>
 		</div>
 	);

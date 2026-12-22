@@ -22,7 +22,7 @@ export async function createGroup() {
 	});
 }
 
-export async function createPreset(groupId: string) {
+export async function createPreset(groupId: string, patch: Partial<Preset> = {}) {
 	const presets = await db.presets.where("groupId").equals(groupId).toArray();
 	return save("presets", {
 		...base(),
@@ -35,6 +35,7 @@ export async function createPreset(groupId: string) {
 		note: "",
 		sort: nextSort(presets),
 		archived: 0,
+		...patch,
 	});
 }
 

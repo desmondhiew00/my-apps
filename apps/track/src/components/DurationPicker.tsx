@@ -1,6 +1,6 @@
-import { formatMinutes } from "../lib/dates";
+import { formatMinutes, minutesBetween } from "../lib/dates";
 
-const CHIPS = [10, 15, 20, 30, 45, 60, 90];
+const CHIPS = [0, 10, 15, 20, 30, 45, 60, 90];
 const clamp = (n: number) => Math.min(1440, Math.max(0, Math.round(n)));
 
 export function DurationPicker({
@@ -34,7 +34,9 @@ export function DurationPicker({
 						aria-label="Minutes"
 					/>
 					<span className="text-sm text-label-2">
-						minutes{value >= 60 ? ` · ${formatMinutes(value)}` : ""}
+						{value
+							? `minutes${value >= 60 ? ` · ${formatMinutes(value)}` : ""}`
+							: "no duration · counted"}
 					</span>
 				</label>
 				<button
@@ -56,10 +58,45 @@ export function DurationPicker({
 							value === m ? "bg-accent text-white" : "bg-bg text-label"
 						}`}
 					>
-						{m}
+						{m || "None"}
 					</button>
 				))}
 			</div>
+		</div>
+	);
+}
+
+type Times = { timeFrom: string; timeTo: string };
+
+/** Optional from/to clock times; once both are set the duration is derived from them. */
+export function TimeRange({
+	timeFrom = "",
+	timeTo = "",
+	onChange,
+}: Partial<Times> & { onChange: (patch: Times & { minutes?: number }) => void }) {
+	const set = (t: Times) =>
+		onChange(t.timeFrom && t.timeTo ? { ...t, minutes: minutesBetween(t.timeFrom, t.timeTo) } : t);
+	const input = "min-h-11 bg-transparent text-accent";
+	return (
+		<div className="flex items-center justify-between gap-2 px-4">
+			<span>Time</span>
+			<span className="flex items-center gap-1">
+				<input
+					type="time"
+					value={timeFrom}
+					onChange={(e) => set({ timeFrom: e.target.value, timeTo })}
+					className={input}
+					aria-label="From"
+				/>
+				<span className="text-label-2">–</span>
+				<input
+					type="time"
+					value={timeTo}
+					onChange={(e) => set({ timeFrom, timeTo: e.target.value })}
+					className={input}
+					aria-label="To"
+				/>
+			</span>
 		</div>
 	);
 }

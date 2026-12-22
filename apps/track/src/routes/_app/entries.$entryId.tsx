@@ -1,6 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { format } from "date-fns";
-import { DurationPicker } from "../../components/DurationPicker";
+import { DurationPicker, TimeRange } from "../../components/DurationPicker";
 import { Note } from "../../components/Note";
 import { BackHeader, CellButton, Section } from "../../components/ui";
 import { parseDate, todayStr } from "../../lib/dates";
@@ -39,6 +39,9 @@ function EntryPage() {
 			<Section title="Duration">
 				<li>
 					<DurationPicker value={entry.minutes} onChange={(minutes) => set({ minutes })} />
+				</li>
+				<li>
+					<TimeRange timeFrom={entry.timeFrom} timeTo={entry.timeTo} onChange={set} />
 				</li>
 			</Section>
 

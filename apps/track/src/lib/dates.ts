@@ -34,3 +34,9 @@ export function monthGrid(month: string /* YYYY-MM */) {
 
 export const shiftMonth = (month: string, by: number) =>
 	format(addMonths(parseDate(`${month}-01`), by), "yyyy-MM");
+
+/** Minutes from one "HH:MM" to another; an earlier end means it ran past midnight. */
+export function minutesBetween(from: string, to: string) {
+	const m = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+	return (m(to) - m(from) + 1440) % 1440;
+}
