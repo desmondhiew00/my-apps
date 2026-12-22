@@ -26,12 +26,12 @@ describe("dates", () => {
 		expect(formatMinutes(750)).toBe("12h 30m");
 	});
 
-	it("builds Monday-start month grids", () => {
+	it("builds Sunday-start month grids", () => {
 		const dec = monthGrid("2026-12"); // Dec 1 2026 is a Tuesday, Dec 31 a Thursday
-		expect(dec[0]).toBe("2026-11-30");
-		expect(dec.at(-1)).toBe("2027-01-03");
+		expect(dec[0]).toBe("2026-11-29");
+		expect(dec.at(-1)).toBe("2027-01-02");
 		expect(dec.length % 7).toBe(0);
-		expect(monthGrid("2027-02")[0]).toBe("2027-02-01"); // starts on a Monday
+		expect(monthGrid("2026-11")[0]).toBe("2026-11-01"); // starts on a Sunday
 	});
 
 	it("shifts months across years", () => {

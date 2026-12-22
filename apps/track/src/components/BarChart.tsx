@@ -55,7 +55,7 @@ export function BarChart({
 			<div className="mt-1 flex justify-between text-xs text-label-2">
 				<span>{format(parseDate(data[0].weekStart), "d MMM")}</span>
 				<span>
-					{data.at(-1)?.weekStart === toDateStr(startOfWeek(new Date(), { weekStartsOn: 1 }))
+					{data.at(-1)?.weekStart === toDateStr(startOfWeek(new Date()))
 						? "This week"
 						: format(parseDate(data[data.length - 1].weekStart), "d MMM")}
 				</span>

@@ -23,12 +23,12 @@ export function formatMinutes(min: number) {
 	return m ? `${h}h ${m}m` : `${h}h`;
 }
 
-/** Days shown for a month view: whole Monday-start weeks covering the month. */
+/** Days shown for a month view: whole Sunday-start weeks covering the month. */
 export function monthGrid(month: string /* YYYY-MM */) {
 	const first = parseDate(`${month}-01`);
 	return eachDayOfInterval({
-		start: startOfWeek(first, { weekStartsOn: 1 }),
-		end: endOfWeek(endOfMonth(first), { weekStartsOn: 1 }),
+		start: startOfWeek(first),
+		end: endOfWeek(endOfMonth(first)),
 	}).map(toDateStr);
 }
 

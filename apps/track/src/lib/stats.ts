@@ -22,12 +22,12 @@ export const intensity = (minutes: number, max: number) =>
 
 export type Period = "week" | "month" | "year" | "all";
 
-/** Inclusive [from, to] date strings for a period ending today. Weeks start Monday. */
+/** Inclusive [from, to] date strings for a period ending today. Weeks start Sunday. */
 export function periodRange(period: Period, today: string): [string, string] {
 	const d = parseDate(today);
 	const from =
 		period === "week"
-			? toDateStr(startOfWeek(d, { weekStartsOn: 1 }))
+			? toDateStr(startOfWeek(d))
 			: period === "month"
 				? `${today.slice(0, 7)}-01`
 				: period === "year"
@@ -66,16 +66,16 @@ export function activityStats(entries: Entry[]): ActivityStat[] {
 		.sort((a, b) => b.total - a.total || b.count - a.count);
 }
 
-/** Minutes per Monday-start week for the `weeks` weeks ending with the week of `today`. */
+/** Minutes per Sunday-start week for the `weeks` weeks ending with the week of `today`. */
 export function weeklyMinutes(entries: Entry[], today: string, weeks = 12) {
-	const lastWeek = startOfWeek(parseDate(today), { weekStartsOn: 1 });
+	const lastWeek = startOfWeek(parseDate(today));
 	const buckets = Array.from({ length: weeks }, (_, i) => ({
 		weekStart: toDateStr(subWeeks(lastWeek, weeks - 1 - i)),
 		minutes: 0,
 	}));
 	const index = new Map(buckets.map((b, i) => [b.weekStart, i]));
 	for (const e of entries) {
-		const i = index.get(toDateStr(startOfWeek(parseDate(e.date), { weekStartsOn: 1 })));
+		const i = index.get(toDateStr(startOfWeek(parseDate(e.date))));
 		if (i !== undefined) buckets[i].minutes += e.minutes;
 	}
 	return buckets;

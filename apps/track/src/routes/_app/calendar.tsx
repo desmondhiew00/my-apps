@@ -31,7 +31,7 @@ export const Route = createFileRoute("/_app/calendar")({
 	component: Calendar,
 });
 
-const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
+const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 
 function Calendar() {
 	const search = Route.useSearch();

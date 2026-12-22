@@ -1,5 +1,5 @@
-// Tap days on/off, like the iPhone alarm "Repeat" selector. Displayed Mon-first; stored 0=Sun..6=Sat.
-const ORDER = [1, 2, 3, 4, 5, 6, 0];
+// Tap days on/off, like the iPhone alarm "Repeat" selector. Sun-first, like the calendars; stored 0=Sun..6=Sat.
+const ORDER = [0, 1, 2, 3, 4, 5, 6];
 const LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export function WeekdayPicker({

@@ -66,7 +66,7 @@ function PopoverField({
 	);
 }
 
-const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
+const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 
 export function DateField({
 	value,

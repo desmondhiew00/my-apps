@@ -48,9 +48,10 @@ describe("intensity", () => {
 });
 
 describe("periodRange", () => {
-	it("starts weeks on Monday and covers month, year, all time", () => {
-		expect(periodRange("week", "2026-12-23")).toEqual(["2026-12-21", "2026-12-23"]); // Wed
-		expect(periodRange("week", "2026-12-27")).toEqual(["2026-12-21", "2026-12-27"]); // Sun
+	it("starts weeks on Sunday and covers month, year, all time", () => {
+		expect(periodRange("week", "2026-12-23")).toEqual(["2026-12-20", "2026-12-23"]); // Wed
+		expect(periodRange("week", "2026-12-26")).toEqual(["2026-12-20", "2026-12-26"]); // Sat
+		expect(periodRange("week", "2026-12-27")).toEqual(["2026-12-27", "2026-12-27"]); // Sun
 		expect(periodRange("month", "2026-12-23")).toEqual(["2026-12-01", "2026-12-23"]);
 		expect(periodRange("year", "2026-12-23")).toEqual(["2026-01-01", "2026-12-23"]);
 		expect(periodRange("all", "2026-12-23")[0] < "1900").toBe(true);
@@ -76,16 +77,16 @@ describe("activityStats", () => {
 });
 
 describe("weeklyMinutes", () => {
-	it("buckets into Monday-start weeks ending this week, ignoring older entries", () => {
+	it("buckets into Sunday-start weeks ending this week, ignoring older entries", () => {
 		const w = weeklyMinutes(
-			[e("2026-12-21", 10), e("2026-12-27", 5), e("2026-12-20", 7), e("2026-01-01", 99)],
+			[e("2026-12-21", 10), e("2026-12-26", 5), e("2026-12-19", 7), e("2026-01-01", 99)],
 			"2026-12-23",
 			3,
 		);
 		expect(w).toEqual([
-			{ weekStart: "2026-12-07", minutes: 0 },
-			{ weekStart: "2026-12-14", minutes: 7 },
-			{ weekStart: "2026-12-21", minutes: 15 },
+			{ weekStart: "2026-12-06", minutes: 0 },
+			{ weekStart: "2026-12-13", minutes: 7 },
+			{ weekStart: "2026-12-20", minutes: 15 },
 		]);
 	});
 });
