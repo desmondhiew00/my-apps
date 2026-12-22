@@ -39,7 +39,7 @@ async function push() {
 async function pull() {
 	const since = (await db.meta.get("cursor"))?.value ?? 0;
 	const res = await api<PullResponse>(`/sync?since=${since}`);
-	await db.transaction("rw", [db.groups, db.presets, db.entries, db.meta], async () => {
+	await db.transaction("rw", [...TABLES.map((t) => db.table(t)), db.meta], async () => {
 		for (const t of TABLES) {
 			const rows: AnyRow[] = res[t];
 			if (!rows.length) continue;

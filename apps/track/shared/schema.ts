@@ -36,10 +36,22 @@ export type Entry = Base & {
 	note: string;
 };
 
-export type Tables = { groups: Group; presets: Preset; entries: Entry };
+export type Todo = Base & {
+	groupId: string;
+	/** YYYY-MM-DD the item is planned for. */
+	date: string;
+	text: string;
+	done: Flag;
+	/** Activity logged when checked; "" = plain todo. */
+	presetId: string;
+	/** Entry created by checking it, removed again on uncheck; "" = none. */
+	entryId: string;
+};
+
+export type Tables = { groups: Group; presets: Preset; entries: Entry; todos: Todo };
 export type TableName = keyof Tables;
 export type AnyRow = Tables[TableName];
-export const TABLES = ["groups", "presets", "entries"] as const satisfies TableName[];
+export const TABLES = ["groups", "presets", "entries", "todos"] as const satisfies TableName[];
 
 export type SyncPayload = { [K in TableName]?: Tables[K][] };
 export type PullResponse = { cursor: number } & { [K in TableName]: Tables[K][] };
@@ -76,6 +88,18 @@ export const COLUMNS: { [K in TableName]: (keyof Tables[K])[] } = {
 		"createdAt",
 		"updatedAt",
 	],
+	todos: [
+		"id",
+		"groupId",
+		"date",
+		"text",
+		"done",
+		"presetId",
+		"entryId",
+		"deleted",
+		"createdAt",
+		"updatedAt",
+	],
 };
 
 export const MAX_NOTE = 20_000;
@@ -91,6 +115,7 @@ const flag = (v: unknown) => v === 0 || v === 1;
 const ts = (v: unknown) => int(v, 0, 8.64e15);
 const time = (v: unknown) =>
 	v === undefined || v === "" || (typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v));
+const date = (v: unknown) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const color = (v: unknown) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
 const base = (r: R) => id(r.id) && ts(r.createdAt) && ts(r.updatedAt) && flag(r.deleted);
 
@@ -115,10 +140,17 @@ export const isValid: { [K in TableName]: (r: R) => r is Tables[K] } = {
 		id(r.presetId) &&
 		str(r.name, 50) &&
 		color(r.color) &&
-		typeof r.date === "string" &&
-		/^\d{4}-\d{2}-\d{2}$/.test(r.date) &&
+		date(r.date) &&
 		int(r.minutes, 0, 1440) &&
 		time(r.timeFrom) &&
 		time(r.timeTo) &&
 		str(r.note, MAX_NOTE),
+	todos: (r): r is Todo =>
+		base(r) &&
+		id(r.groupId) &&
+		date(r.date) &&
+		str(r.text, 500) &&
+		flag(r.done) &&
+		str(r.presetId, 64) &&
+		str(r.entryId, 64),
 };

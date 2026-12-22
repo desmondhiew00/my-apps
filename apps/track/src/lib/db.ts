@@ -1,5 +1,5 @@
 import { Dexie, type EntityTable } from "dexie";
-import type { Entry, Group, Preset, TableName, Tables } from "../../shared/schema";
+import type { Entry, Group, Preset, TableName, Tables, Todo } from "../../shared/schema";
 
 /** A pending local change. Keyed per row so repeated edits collapse into one push. */
 export type OutboxItem = { key: string; table: TableName; id: string; updatedAt: number };
@@ -8,6 +8,7 @@ export const db = new Dexie("track") as Dexie & {
 	groups: EntityTable<Group, "id">;
 	presets: EntityTable<Preset, "id">;
 	entries: EntityTable<Entry, "id">;
+	todos: EntityTable<Todo, "id">;
 	outbox: EntityTable<OutboxItem, "key">;
 	meta: EntityTable<{ key: string; value: number }, "key">;
 };
@@ -19,6 +20,7 @@ db.version(1).stores({
 	outbox: "key",
 	meta: "key",
 });
+db.version(2).stores({ todos: "id, date" });
 
 let onWrite = () => {};
 /** sync.ts registers itself here so writes trigger a push without a circular import. */

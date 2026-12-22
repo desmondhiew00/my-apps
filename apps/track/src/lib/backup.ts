@@ -1,12 +1,11 @@
 import { type AnyRow, isValid, TABLES, type Tables } from "../../shared/schema";
 import { db, save } from "./db";
 
-export type Backup = { app: "track"; version: 1; exportedAt: string } & {
-	[K in keyof Tables]: Tables[K][];
-};
+type Rows = { [K in keyof Tables]: Tables[K][] };
+export type Backup = { app: "track"; version: 1; exportedAt: string } & Rows;
 
 export async function buildBackup(): Promise<Backup> {
-	const [groups, presets, entries] = await Promise.all(
+	const [groups, presets, entries, todos] = await Promise.all(
 		TABLES.map((t) =>
 			db
 				.table(t)
@@ -21,6 +20,7 @@ export async function buildBackup(): Promise<Backup> {
 		groups,
 		presets,
 		entries,
+		todos,
 	};
 }
 
@@ -42,25 +42,32 @@ export function toCsv(b: Pick<Backup, "groups" | "presets" | "entries">) {
 }
 
 /** Validates a parsed backup; returns the rows to import or throws with a readable reason. */
-export function parseBackup(data: unknown): Pick<Backup, "groups" | "presets" | "entries"> {
+export function parseBackup(data: unknown): Rows {
 	const d = data as Partial<Backup> | null;
 	if (d?.app !== "track" || d.version !== 1) throw new Error("Not a Track backup file.");
+	// Backups from before todos existed have no todos key.
+	d.todos ??= [];
 	for (const t of TABLES) {
 		const rows = d[t];
 		if (!Array.isArray(rows)) throw new Error(`Backup is missing ${t}.`);
 		const bad = rows.findIndex((r) => !isValid[t](r));
 		if (bad >= 0) throw new Error(`Invalid ${t} row #${bad + 1}.`);
 	}
-	return { groups: d.groups ?? [], presets: d.presets ?? [], entries: d.entries ?? [] };
+	return {
+		groups: d.groups ?? [],
+		presets: d.presets ?? [],
+		entries: d.entries ?? [],
+		todos: d.todos,
+	};
 }
 
 /**
  * Restores rows by id: backup versions replace current ones (including deleted ones), other
  * data is untouched. Saved with fresh timestamps so the restore syncs out and wins.
  */
-export async function importBackup(b: Pick<Backup, "groups" | "presets" | "entries">) {
+export async function importBackup(b: Rows) {
 	for (const t of TABLES) for (const row of b[t]) await save(t, { ...row, deleted: 0 } as never);
-	return b.groups.length + b.presets.length + b.entries.length;
+	return TABLES.reduce((n, t) => n + b[t].length, 0);
 }
 
 export function download(name: string, content: string, type: string) {

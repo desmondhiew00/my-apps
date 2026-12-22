@@ -79,3 +79,28 @@ export const useEntriesBetween = (from: string, to: string) =>
 				.toArray(),
 		[from, to],
 	);
+
+/** A group's todos for a date, in the order added. */
+export const useTodos = (groupId: string | undefined, date: string) =>
+	useLiveQuery(
+		() =>
+			db.todos
+				.where("date")
+				.equals(date)
+				.filter((t) => !t.deleted && t.groupId === groupId)
+				.sortBy("createdAt"),
+		[groupId, date],
+	);
+
+/** Unchecked todos of the group left on days before `date`. */
+export const useUnfinishedBefore = (groupId: string | undefined, date: string) =>
+	useLiveQuery(
+		() =>
+			db.todos
+				.where("date")
+				.below(date)
+				.filter((t) => !t.deleted && !t.done && t.groupId === groupId)
+				.count(),
+		[groupId, date],
+		0,
+	);

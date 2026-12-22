@@ -1,5 +1,7 @@
-import type { Group, Preset } from "../../shared/schema";
+import type { Group, Preset, Todo } from "../../shared/schema";
+import { todayStr } from "./dates";
 import { db, remove, save, update } from "./db";
+import { uncheckAll } from "./tasks";
 
 const now = () => Date.now();
 const base = () => ({
@@ -91,3 +93,44 @@ export const countEntries = (presetIds: string[]) =>
 		.anyOf(presetIds)
 		.filter((e) => !e.deleted)
 		.count();
+
+export const addTodo = (groupId: string, date: string, text: string, presetId: string) =>
+	save("todos", { ...base(), groupId, date, text, presetId, done: 0, entryId: "" });
+
+/** Checking a todo linked to an activity logs it; unchecking deletes that entry again. */
+export async function toggleTodo(todo: Todo) {
+	if (todo.done) {
+		if (todo.entryId) await remove("entries", todo.entryId);
+		return update("todos", todo.id, { done: 0, entryId: "" });
+	}
+	const p = todo.presetId ? await db.presets.get(todo.presetId) : undefined;
+	let entryId = "";
+	if (p && !p.deleted) {
+		// Ticking tomorrow's item early means it was done today.
+		const today = todayStr();
+		const entry = await save("entries", {
+			...base(),
+			presetId: p.id,
+			name: p.name,
+			color: p.color,
+			date: todo.date > today ? today : todo.date,
+			minutes: p.defaultMin,
+			timeFrom: "",
+			timeTo: "",
+			note: todo.text === p.name ? uncheckAll(p.note) : todo.text,
+		});
+		entryId = entry.id;
+	}
+	return update("todos", todo.id, { done: 1, entryId });
+}
+
+/** Moves the group's unchecked todos from earlier days onto `date`; returns how many. */
+export async function moveUnfinished(groupId: string, date: string) {
+	const open = await db.todos
+		.where("date")
+		.below(date)
+		.filter((t) => !t.deleted && !t.done && t.groupId === groupId)
+		.toArray();
+	for (const t of open) await update("todos", t.id, { date });
+	return open.length;
+}

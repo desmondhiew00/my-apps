@@ -5,6 +5,7 @@ import { AddEntrySheet } from "../../components/AddEntrySheet";
 import { EntryList } from "../../components/EntryList";
 import { GroupSwitcher } from "../../components/GroupSwitcher";
 import { SyncStatus } from "../../components/SyncStatus";
+import { TodoList } from "../../components/TodoList";
 import { formatMinutes, todayStr, weekdayOf } from "../../lib/dates";
 import { useActiveGroup, useEntriesOn, usePresets } from "../../lib/queries";
 import { isAchieved } from "../../lib/stats";
@@ -69,6 +70,8 @@ function Today() {
 					<GroupSwitcher />
 				</div>
 			</header>
+
+			{group && <TodoList groupId={group.id} today={today} />}
 
 			{scheduled && scheduled.length > 0 && (
 				<>

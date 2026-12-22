@@ -24,7 +24,7 @@ function fakeServer() {
 			return Response.json({ ok: true });
 		}
 		const since = Number(new URL(url, "http://x").searchParams.get("since"));
-		const res: PullResponse = { cursor: seq, groups: [], presets: [], entries: [] };
+		const res: PullResponse = { cursor: seq, groups: [], presets: [], entries: [], todos: [] };
 		for (const { table, seq: s, ...r } of rows.values())
 			if (s > since) (res[table as keyof SyncPayload] as AnyRow[]).push(r as AnyRow);
 		return Response.json(res);
@@ -109,7 +109,7 @@ describe("requestSync", () => {
 		await save("groups", group({ name: "Local" }));
 		await requestSync();
 		expect(await db.outbox.count()).toBe(0);
-		expect(server.rows.get("groups:g1")?.name).toBe("Local");
+		expect((server.rows.get("groups:g1") as Group | undefined)?.name).toBe("Local");
 		expect((await db.meta.get("cursor"))?.value).toBeGreaterThan(0);
 	});
 

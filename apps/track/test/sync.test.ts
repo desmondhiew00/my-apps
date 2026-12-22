@@ -1,6 +1,6 @@
 import { env, exports } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Entry, Group, Preset, PullResponse } from "../shared/schema";
+import type { Entry, Group, Preset, PullResponse, Todo } from "../shared/schema";
 import { hashToken } from "../worker/auth";
 
 const COOKIE = "sid=sync-test";
@@ -57,12 +57,26 @@ const entry = (o: Partial<Entry> = {}): Entry => ({
 	updatedAt: 100,
 	...o,
 });
+const todo = (o: Partial<Todo> = {}): Todo => ({
+	id: "t1",
+	groupId: "g1",
+	date: "2026-12-22",
+	text: "Morning jog",
+	done: 1,
+	presetId: "p1",
+	entryId: "e1",
+	deleted: 0,
+	createdAt: 1,
+	updatedAt: 100,
+	...o,
+});
 
 beforeEach(async () => {
 	await env.DB.batch([
 		env.DB.prepare("DELETE FROM groups"),
 		env.DB.prepare("DELETE FROM presets"),
 		env.DB.prepare("DELETE FROM entries"),
+		env.DB.prepare("DELETE FROM todos"),
 		env.DB.prepare("DELETE FROM sessions"),
 		env.DB.prepare("INSERT INTO sessions (id, created_at, expires_at) VALUES (?, 0, ?)").bind(
 			await hashToken("sync-test"),
@@ -79,9 +93,11 @@ describe("sync", () => {
 
 	it("round-trips rows, including the days array", async () => {
 		expect(
-			(await push({ groups: [group()], presets: [preset()], entries: [entry()] })).status,
+			(await push({ groups: [group()], presets: [preset()], entries: [entry()], todos: [todo()] }))
+				.status,
 		).toBe(200);
 		const res = await pull();
+		expect(res.todos).toEqual([todo()]);
 		expect(res.groups).toEqual([group()]);
 		expect(res.presets).toEqual([preset()]);
 		expect(res.entries).toEqual([entry()]);
@@ -129,6 +145,7 @@ describe("sync", () => {
 			{ entries: [entry({ date: "21/12/2026" })] },
 			{ entries: [entry({ minutes: -1 })] },
 			{ entries: [entry({ timeFrom: "25:00" })] },
+			{ todos: [todo({ done: 2 as never })] },
 			{ presets: [preset({ days: [7] })] },
 			{ presets: [preset({ color: "red" })] },
 			{ entries: [entry({ note: "x".repeat(20_001) })] },
