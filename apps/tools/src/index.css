@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@theme {
+	--font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+	--color-bg: #0d2530;
+	--color-panel: #123341;
+	--color-chip: #1b4556;
+	--color-line: #2b5b6e;
+	--color-label: #e6eef2;
+	--color-muted: #87a3af;
+	--color-accent: #6fd3e0;
+	--color-bad: #ff6b6b;
+	--color-good: #7ee08a;
+}
+
+:root {
+	color-scheme: dark;
+	-webkit-tap-highlight-color: transparent;
+}
+
+body {
+	@apply bg-bg text-label font-sans antialiased;
+}
+
+@layer base {
+	:is(button, a[href], select, label:has(input)):not(:disabled) {
+		cursor: pointer;
+	}
+}
+
+/* Fretboard note dots (SVG, so plain CSS) */
+.spot {
+	cursor: pointer;
+}
+.spot circle {
+	stroke: rgb(0 0 0 / 0.4);
+	stroke-width: 1.5;
+}
+.spot text {
+	font-weight: 600;
+	fill: #1a1a1a;
+	pointer-events: none;
+	text-anchor: middle;
+	dominant-baseline: central;
+}
+.spot.empty circle {
+	fill: rgb(255 255 255 / 0.1);
+	stroke: rgb(255 255 255 / 0.45);
+	stroke-dasharray: 3 3;
+}
+.spot.dim {
+	opacity: 0.12;
+}
+.spot.sel circle {
+	stroke: var(--color-accent);
+	stroke-width: 4;
+	stroke-dasharray: none;
+}
+.spot.target circle {
+	fill: #fff;
+	stroke: var(--color-accent);
+	stroke-width: 3;
+	animation: pulse 0.9s ease-in-out infinite alternate;
+}
+.spot.miss circle {
+	stroke: var(--color-bad);
+	stroke-width: 4;
+}
+@keyframes pulse {
+	to {
+		stroke-width: 9;
+		stroke-opacity: 0.35;
+	}
+}

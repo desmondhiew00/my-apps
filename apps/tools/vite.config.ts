@@ -1,0 +1,34 @@
+import { cloudflare } from "@cloudflare/vite-plugin";
+import tailwindcss from "@tailwindcss/vite";
+import { tanstackRouter } from "@tanstack/router-plugin/vite";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+import { VitePWA } from "vite-plugin-pwa";
+
+export default defineConfig({
+	plugins: [
+		// Must come before react()
+		tanstackRouter({ target: "react", autoCodeSplitting: true }),
+		react(),
+		tailwindcss(),
+		cloudflare(),
+		VitePWA({
+			registerType: "autoUpdate",
+			includeAssets: ["apple-touch-icon.png", "favicon.png", "favicon.svg"],
+			manifest: {
+				name: "Tools",
+				short_name: "Tools",
+				description: "Small personal utilities",
+				display: "standalone",
+				start_url: "/",
+				theme_color: "#0d2530",
+				background_color: "#0d2530",
+				icons: [
+					{ src: "pwa-192.png", sizes: "192x192", type: "image/png" },
+					{ src: "pwa-512.png", sizes: "512x512", type: "image/png" },
+					{ src: "pwa-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+				],
+			},
+		}),
+	],
+});

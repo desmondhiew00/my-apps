@@ -1,0 +1,29 @@
+name: Deploy tools
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test_and_deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/tools
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      - run: pnpm test
+      - run: pnpm run build
+      # Secrets only reach the deploy step, not install/build scripts.
+      - run: pnpm exec wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

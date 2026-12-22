@@ -6,6 +6,7 @@ pnpm workspace with my personal apps, each deployed as its own Cloudflare Worker
 | --- | --- | --- |
 | Personal site | `apps/web` | https://desmondhiew.com |
 | Activity log | `apps/track` | https://track.desmondhiew.com |
+| Tools (PWA: fretboard, …) | `apps/tools` | https://tools.desmondhiew.com |
 
 ```sh
 pnpm install                 # all apps

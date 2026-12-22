@@ -1,0 +1,8 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "tools",
+	"compatibility_date": "2026-12-01",
+	"routes": [{ "pattern": "tools.desmondhiew.com", "custom_domain": true }],
+	"workers_dev": false,
+	"assets": { "not_found_handling": "single-page-application" }
+}
