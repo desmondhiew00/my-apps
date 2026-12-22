@@ -14,7 +14,7 @@ export default defineConfig({
 		cloudflare(),
 		VitePWA({
 			registerType: "prompt",
-			includeAssets: ["apple-touch-icon.png", "favicon.png"],
+			includeAssets: ["apple-touch-icon.png", "favicon.png", "favicon.svg"],
 			manifest: {
 				name: "Track",
 				short_name: "Track",
@@ -25,7 +25,8 @@ export default defineConfig({
 				background_color: "#000000",
 				icons: [
 					{ src: "pwa-192.png", sizes: "192x192", type: "image/png" },
-					{ src: "pwa-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" },
+					{ src: "pwa-512.png", sizes: "512x512", type: "image/png" },
+					{ src: "pwa-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
 				],
 			},
 			workbox: { navigateFallbackDenylist: [/^\/api\//] },
