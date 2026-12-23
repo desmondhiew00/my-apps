@@ -28,6 +28,8 @@ export const noteColor = (pc: number) => COLOR[pc] ?? "#c9ccd1";
 export const midiAt = (s: number, f: number) => OPEN_MIDI[s] + f;
 export const noteAt = (s: number, f: number) => midiAt(s, f) % 12;
 export const shortName = (pc: number) => SHARP[pc];
+/** Note with octave, e.g. 45 → "A2". */
+export const midiName = (m: number) => `${SHARP[m % 12]}${Math.floor(m / 12) - 1}`;
 export const fullName = (pc: number) => (isAccidental(pc) ? `${SHARP[pc]}/${FLAT[pc]}` : SHARP[pc]);
 export const pitchClasses = (acc: boolean) =>
 	[...Array(12).keys()].filter((pc) => acc || !isAccidental(pc));

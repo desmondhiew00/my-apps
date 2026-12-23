@@ -9,6 +9,7 @@ import {
 	key,
 	keyToPc,
 	midiAt,
+	midiName,
 	nextUnsolved,
 	noteAt,
 	noteColor,
@@ -20,6 +21,7 @@ import {
 	targets,
 	weightedPick,
 } from "../lib/fretboard";
+import { useMicNotes } from "../lib/pitch";
 import { pluck } from "../lib/pluck";
 
 const MODES = ["cheat", "fill", "random", "find"] as const;
@@ -47,6 +49,8 @@ type Settings = {
 	strings: number[];
 	/** Questions per Random round; 0 = non-stop. */
 	round: number;
+	/** Find: answer by playing the note into the mic. */
+	mic: boolean;
 	misses: Record<string, number>;
 	best: Record<string, { time: number; mistakes: number }>;
 };
@@ -58,6 +62,7 @@ const DEFAULTS: Settings = {
 	sound: true,
 	strings: [1, 1, 1, 1, 1, 1],
 	round: 20,
+	mic: false,
 	misses: {},
 	best: {},
 };
@@ -95,6 +100,7 @@ function useNoteKeys(onNote: (pc: number) => void, acc: boolean, onSpace?: () =>
 	}, []);
 }
 
+const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const secs = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
 
 // ---- page ----
@@ -293,6 +299,8 @@ type Round = {
 	said: number | null;
 	/** Find mode: the spot the user tapped. */
 	tap: Key | null;
+	/** Find + mic: a wrong note heard this question (MIDI). */
+	wrong: number | null;
 	t0: number;
 };
 const FRESH: Round = {
@@ -304,11 +312,14 @@ const FRESH: Round = {
 	ok: false,
 	said: null,
 	tap: null,
+	wrong: null,
 	t0: 0,
 };
 
 function Random({ S, patch, view, play, find = false }: ModeProps & { find?: boolean }) {
 	const [q, setQ] = useState(FRESH);
+	// The mic would hear our own pluck: stay quiet while listening.
+	const sound = (s: number, f: number) => !(find && S.mic) && play(s, f);
 	const pool = targets(view[0], view[1], S.acc, S.strings);
 	const pick = (last: Key | null) => weightedPick(pool, S.misses, last);
 	const start = () => pool.length && setQ({ ...FRESH, cur: pick(null), t0: Date.now() });
@@ -323,7 +334,15 @@ function Random({ S, patch, view, play, find = false }: ModeProps & { find?: boo
 				setQ((p) =>
 					(S.round && p.n >= S.round) || !pool.length
 						? { ...p, cur: null, answered: false }
-						: { ...p, cur: pick(p.cur), answered: false, said: null, tap: null, t0: Date.now() },
+						: {
+								...p,
+								cur: pick(p.cur),
+								answered: false,
+								said: null,
+								tap: null,
+								wrong: null,
+								t0: Date.now(),
+							},
 				),
 			q.ok ? 500 : 1500,
 		);
@@ -351,15 +370,27 @@ function Random({ S, patch, view, play, find = false }: ModeProps & { find?: boo
 		if (!q.cur || q.answered || find) return;
 		const [s, f] = parseKey(q.cur);
 		settle(pc === noteAt(s, f), { said: pc });
-		play(s, f);
+		sound(s, f);
 	};
 	// Find: any fret on the asked string with the asked note counts (e.g. 0 and 12).
 	const tap = (s: number, f: number) => {
 		if (!q.cur || q.answered) return;
 		const [cs, cf] = parseKey(q.cur);
 		settle(s === cs && noteAt(s, f) === noteAt(cs, cf), { tap: key(s, f) });
-		play(s, f);
+		sound(s, f);
 	};
+	// Mic: exact pitch of a matching fret on the asked string (string itself can't be told apart).
+	// Wrong notes are flagged but keep the question open; it then counts as a miss.
+	const hear = (midi: number) => {
+		if (!q.cur || q.answered || Date.now() - q.t0 < 800) return; // let the last note die away
+		const [cs, cf] = parseKey(q.cur);
+		const ok = midi % 12 === noteAt(cs, cf);
+		const f = ok ? range(view[0], view[1]).find((f) => midiAt(cs, f) === midi) : undefined;
+		if (f === undefined) setQ({ ...q, wrong: midi });
+		else settle(q.wrong === null, { tap: key(cs, f) });
+	};
+	const micOn = find && S.mic;
+	const mic = useMicNotes(micOn && !!q.cur, hear);
 	useNoteKeys(answer, S.acc, q.cur ? undefined : start);
 
 	const asked = q.cur ? parseKey(q.cur) : null;
@@ -404,7 +435,8 @@ function Random({ S, patch, view, play, find = false }: ModeProps & { find?: boo
 						<span className="text-accent">{stringLabel(asked[0])}</span> string
 					</span>
 				)}
-				{q.answered && !q.ok && q.tap && (
+				{q.wrong !== null && <span className="text-bad"> · ✗ heard {midiName(q.wrong)}</span>}
+				{q.answered && !q.ok && q.tap && noteAt(...parseKey(q.tap)) !== askedPc && (
 					<span className="text-bad"> · ✗ that's {fullName(noteAt(...parseKey(q.tap)))}</span>
 				)}
 				{q.answered && !q.ok && !find && q.cur && (
@@ -469,6 +501,23 @@ function Random({ S, patch, view, play, find = false }: ModeProps & { find?: boo
 								All
 							</button>
 						</div>
+						{find && (
+							<div className="flex items-center gap-1.5 text-muted">
+								<button
+									type="button"
+									className={chip(S.mic)}
+									onClick={() => patch({ mic: !S.mic })}
+								>
+									🎤 Mic
+								</button>
+								{micOn && q.cur && (
+									<span className={mic.error ? "text-bad" : ""}>
+										{mic.error ??
+											(mic.heard === null ? "listening…" : `hearing ${midiName(mic.heard)}`)}
+									</span>
+								)}
+							</div>
+						)}
 						<div className="flex items-center gap-1.5 text-muted">
 							Length:
 							{[20, 0].map((r) => (
@@ -490,7 +539,7 @@ function Random({ S, patch, view, play, find = false }: ModeProps & { find?: boo
 				}
 				hint={
 					find
-						? "Tap the fret on the highlighted string. Missed spots come back more often."
+						? `${micOn ? "Play the note on your guitar (or tap it)" : "Tap the fret on the highlighted string"}. Missed spots come back more often.`
 						: "Type the letter (Shift = ♯) or tap a note. Missed spots come back more often."
 				}
 			/>
