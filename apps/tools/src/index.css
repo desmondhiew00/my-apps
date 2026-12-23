@@ -89,6 +89,6 @@ body {
 @media (pointer: coarse) and (orientation: landscape) {
 	.neck {
 		min-width: 0;
-		width: min(100%, calc((100dvh - 13rem) * 4.62));
+		width: min(100%, calc((100dvh - 15rem) * 4.62));
 	}
 }

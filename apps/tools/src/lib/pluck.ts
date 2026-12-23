@@ -1,8 +1,9 @@
 let ctx: AudioContext | undefined;
+export const audioCtx = () => (ctx ??= new AudioContext());
 
 /** Karplus–Strong plucked string at a MIDI note. No samples needed. */
 export function pluck(midi: number) {
-	ctx ??= new AudioContext();
+	const ctx = audioCtx();
 	const hz = 440 * 2 ** ((midi - 69) / 12);
 	const sr = ctx.sampleRate;
 	const n = Math.round(sr / hz);

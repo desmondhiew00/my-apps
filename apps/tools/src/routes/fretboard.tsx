@@ -23,6 +23,7 @@ import {
 } from "../lib/fretboard";
 import { useMicNotes } from "../lib/pitch";
 import { pluck } from "../lib/pluck";
+import { chime, speak, spokenQuestion } from "../lib/sfx";
 
 const MODES = ["cheat", "fill", "random", "find"] as const;
 type Mode = (typeof MODES)[number];
@@ -321,9 +322,36 @@ function Random({ S, patch, view, play, find = false }: ModeProps & { find?: boo
 	// The mic would hear our own pluck: stay quiet while listening.
 	const sound = (s: number, f: number) => !(find && S.mic) && play(s, f);
 	const pool = targets(view[0], view[1], S.acc, S.strings);
-	const pick = (last: Key | null) => weightedPick(pool, S.misses, last);
+	// Find asks note + string, so fret 0 and 12 of the same note are the same question: skip both.
+	const same = (k: Key, last: Key) =>
+		parseKey(k)[0] === parseKey(last)[0] && noteAt(...parseKey(k)) === noteAt(...parseKey(last));
+	const pick = (last: Key | null) => {
+		const fresh = find && last ? pool.filter((k) => !same(k, last)) : [];
+		return weightedPick(fresh.length ? fresh : pool, S.misses, last);
+	};
 	const start = () => pool.length && setQ({ ...FRESH, cur: pick(null), t0: Date.now() });
 	const stop = () => setQ({ ...q, cur: null, answered: false });
+
+	// Find: speak each question and chime results (hands stay on the guitar). `quiet` holds
+	// the mic off while we make noise, and briefly at each new question so the last note dies away.
+	const quiet = useRef(0);
+	const speech = useRef(0);
+	const cue = (ok: boolean) => {
+		if (!find || !S.sound) return;
+		chime(ok);
+		quiet.current = Math.max(quiet.current, Date.now() + 400);
+	};
+	// biome-ignore lint/correctness/useExhaustiveDependencies: once per question (t0 changes per question)
+	useEffect(() => {
+		if (!find || !q.cur) return;
+		quiet.current = Date.now() + 800;
+		if (!S.sound) return;
+		const id = ++speech.current;
+		quiet.current = Number.POSITIVE_INFINITY;
+		speak(spokenQuestion(noteAt(...parseKey(q.cur)), parseKey(q.cur)[0])).then(() => {
+			if (id === speech.current) quiet.current = Date.now() + 300;
+		});
+	}, [q.t0]);
 
 	// After an answer: pause, then next question or end of round.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: only re-arm per answer
@@ -365,6 +393,7 @@ function Random({ S, patch, view, play, find = false }: ModeProps & { find?: boo
 			answered: true,
 			ok,
 		});
+		cue(ok);
 	};
 	const answer = (pc: number) => {
 		if (!q.cur || q.answered || find) return;
@@ -382,12 +411,14 @@ function Random({ S, patch, view, play, find = false }: ModeProps & { find?: boo
 	// Mic: exact pitch of a matching fret on the asked string (string itself can't be told apart).
 	// Wrong notes are flagged but keep the question open; it then counts as a miss.
 	const hear = (midi: number) => {
-		if (!q.cur || q.answered || Date.now() - q.t0 < 800) return; // let the last note die away
+		if (!q.cur || q.answered || Date.now() < quiet.current) return;
 		const [cs, cf] = parseKey(q.cur);
 		const ok = midi % 12 === noteAt(cs, cf);
 		const f = ok ? range(view[0], view[1]).find((f) => midiAt(cs, f) === midi) : undefined;
-		if (f === undefined) setQ({ ...q, wrong: midi });
-		else settle(q.wrong === null, { tap: key(cs, f) });
+		if (f === undefined) {
+			setQ({ ...q, wrong: midi });
+			cue(false);
+		} else settle(q.wrong === null, { tap: key(cs, f) });
 	};
 	const micOn = find && S.mic;
 	const mic = useMicNotes(micOn && !!q.cur, hear);
@@ -428,13 +459,6 @@ function Random({ S, patch, view, play, find = false }: ModeProps & { find?: boo
 				Q{S.round ? `${Math.min(q.n + 1, S.round)}/${S.round}` : q.n + (q.answered ? 0 : 1)} ·{" "}
 				{score}
 				{q.answered && q.ok && <span className="text-good"> · ✓</span>}
-				{find && asked && (
-					<span className="font-semibold">
-						{" "}
-						· Find <span className="text-accent">{fullName(askedPc)}</span> on the{" "}
-						<span className="text-accent">{stringLabel(asked[0])}</span> string
-					</span>
-				)}
 				{q.wrong !== null && <span className="text-bad"> · ✗ heard {midiName(q.wrong)}</span>}
 				{q.answered && !q.ok && q.tap && noteAt(...parseKey(q.tap)) !== askedPc && (
 					<span className="text-bad"> · ✗ that's {fullName(noteAt(...parseKey(q.tap)))}</span>
@@ -450,6 +474,18 @@ function Random({ S, patch, view, play, find = false }: ModeProps & { find?: boo
 
 	return (
 		<>
+			{find && (
+				<p className="mb-3 min-h-10 text-3xl font-semibold pointer-coarse:mb-1 pointer-coarse:min-h-7 pointer-coarse:text-xl">
+					{asked ? (
+						<>
+							Find <span className="text-accent">{fullName(askedPc)}</span> on the{" "}
+							<span className="text-accent">{stringLabel(asked[0])}</span> string
+						</>
+					) : (
+						<span className="text-muted">Press Start (or Space)</span>
+					)}
+				</p>
+			)}
 			<Neck
 				spot={spot}
 				active={view}
