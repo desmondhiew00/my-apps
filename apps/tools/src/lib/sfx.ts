@@ -19,23 +19,19 @@ export function chime(ok: boolean) {
 	});
 }
 
-// "Ay", not "A": speech engines read a lone "A" as the article.
-const NOTE = [
-	"C",
-	"C sharp",
-	"D",
-	"D sharp",
-	"E",
-	"F",
-	"F sharp",
-	"G",
-	"G sharp",
-	"Ay",
-	"Ay sharp",
-	"B",
+// Letters always end a sentence ("A." not "A string"/"A sharp"): mid-sentence, speech engines
+// read a lone "A" as the article "uh", and spellings like "Ay" come out as "I".
+const LETTER = ["C", "C", "D", "D", "E", "F", "F", "G", "G", "A", "A", "B"];
+const STRING = [
+	"high E string.",
+	"string B.",
+	"string G.",
+	"string D.",
+	"string A.",
+	"low E string.",
 ];
-const STRING = ["high E", "B", "G", "D", "Ay", "low E"];
-export const spokenQuestion = (pc: number, s: number) => `${NOTE[pc]}. ${STRING[s]} string.`;
+export const spokenQuestion = (pc: number, s: number) =>
+	`${LETTER[pc]}.${[1, 3, 6, 8, 10].includes(pc) ? " Sharp." : ""} ${STRING[s]}`;
 
 /** Speaks text, cancelling anything already speaking. Resolves when done (at once if unsupported). */
 export function speak(text: string) {
