@@ -27,66 +27,121 @@ export type Spot = {
 
 type Props = {
 	spot: (s: number, f: number) => Spot | null;
-	/** Crop to these frets (inclusive) and cap height so the note buttons stay on screen. Full neck when omitted. */
-	view?: [number, number];
+	/** Quiz fret range (inclusive): spots and taps only here, frets outside are shaded. Whole neck when omitted. */
+	active?: [number, number];
 	onSpot?: (s: number, f: number) => void;
+	/** Makes every fret space in the active range tappable (answer-by-position quizzes). */
+	onCell?: (s: number, f: number) => void;
+	/** Highlight one string's row. */
+	hiString?: number;
 };
 
-export function Neck({ spot, view, onSpot }: Props) {
-	const [a, b] = view ?? [0, FRETS];
-	const x0 = a === 0 ? 0 : fretX(a - 1) - 8;
-	const x1 = b === FRETS ? W : fretX(b) + 8;
+const leftOf = (f: number) => (f === 0 ? 0 : fretX(f - 1));
+const rightOf = (f: number) => (f === 0 ? NUT - 9 : fretX(f));
+
+/** Always the full 24-fret neck; scrolls sideways on narrow screens. */
+export function Neck({ spot, active, onSpot, onCell, hiString }: Props) {
+	const [a, b] = active ?? [0, FRETS];
+	const shadeL = leftOf(a);
+	const shadeR = b === FRETS ? W : rightOf(b);
 	return (
-		<svg
-			viewBox={`${x0} 0 ${x1 - x0} ${H}`}
-			className="block h-auto w-full select-none"
-			// Cropped view: shrink width so height never exceeds the viewport minus header + buttons.
-			style={view ? { width: `min(100%, calc((100dvh - 13rem) * ${(x1 - x0) / H}))` } : undefined}
-			role="img"
-			aria-label="Guitar fretboard"
-		>
-			<Board />
-			{range(STRINGS).map((s) =>
-				range(FRETS + 1).map((f) => {
-					const st = f >= a && f <= b ? spot(s, f) : null;
-					if (!st) return null;
-					const r = cellR(f);
-					const x = cellX(f);
-					const y = strY(s);
-					return (
-						// biome-ignore lint/a11y/noStaticElementInteractions: keyboard users answer via letter keys
-						<g
-							key={key(s, f)}
-							data-k={key(s, f)}
-							className={`spot ${st.state ?? ""}`}
-							onClick={() => onSpot?.(s, f)}
-						>
-							<circle cx={x} cy={y} r={r} style={st.fill ? { fill: st.fill } : undefined} />
-							{st.label && (
-								<text x={x} y={y} fontSize={r * (st.label.length > 1 ? 0.8 : 1)}>
-									{st.label}
-								</text>
-							)}
-						</g>
-					);
-				}),
-			)}
-			{range(b - a + 1).map((i) => {
-				const f = a + i;
-				return (
+		<div className="overflow-x-auto">
+			<svg
+				viewBox={`0 0 ${W} ${H}`}
+				className="neck block h-auto w-full min-w-[900px] select-none"
+				role="img"
+				aria-label="Guitar fretboard"
+			>
+				<Board />
+				{shadeL > 0 && (
+					<rect
+						x={0}
+						y={TOP - 6}
+						width={shadeL}
+						height={BOARD_H + EDGE + 6}
+						fill="#000"
+						opacity={0.5}
+					/>
+				)}
+				{shadeR < W && (
+					<rect
+						x={shadeR}
+						y={TOP - 6}
+						width={W - shadeR}
+						height={BOARD_H + EDGE + 6}
+						fill="#000"
+						opacity={0.5}
+					/>
+				)}
+				{hiString !== undefined && (
+					<rect
+						x={shadeL}
+						y={strY(hiString) - GAP / 2 + 6}
+						width={shadeR - shadeL}
+						height={GAP - 12}
+						rx={8}
+						fill="#6fd3e0"
+						opacity={0.18}
+					/>
+				)}
+				{onCell &&
+					range(STRINGS).map((s) =>
+						range(b - a + 1).map((i) => {
+							const f = a + i;
+							return (
+								// biome-ignore lint/a11y/noStaticElementInteractions: pointer-only quiz input
+								<rect
+									key={key(s, f)}
+									data-cell={key(s, f)}
+									className="hit"
+									x={leftOf(f)}
+									y={strY(s) - GAP / 2}
+									width={rightOf(f) - leftOf(f)}
+									height={GAP}
+									onClick={() => onCell(s, f)}
+								/>
+							);
+						}),
+					)}
+				{range(STRINGS).map((s) =>
+					range(FRETS + 1).map((f) => {
+						const st = f >= a && f <= b ? spot(s, f) : null;
+						if (!st) return null;
+						const r = cellR(f);
+						const x = cellX(f);
+						const y = strY(s);
+						return (
+							// biome-ignore lint/a11y/noStaticElementInteractions: keyboard users answer via letter keys
+							<g
+								key={key(s, f)}
+								data-k={key(s, f)}
+								className={`spot ${st.state ?? ""}`}
+								onClick={() => onSpot?.(s, f)}
+							>
+								<circle cx={x} cy={y} r={r} style={st.fill ? { fill: st.fill } : undefined} />
+								{st.label && (
+									<text x={x} y={y} fontSize={r * (st.label.length > 1 ? 0.8 : 1)}>
+										{st.label}
+									</text>
+								)}
+							</g>
+						);
+					}),
+				)}
+				{range(FRETS + 1).map((f) => (
 					<text
 						key={f}
 						x={cellX(f)}
 						y={TOP + BOARD_H + EDGE + 24}
 						fontSize={15}
 						textAnchor="middle"
-						fill={f % 12 === 0 && f ? "#6fd3e0" : "#87a3af"}
+						fill={f < a || f > b ? "#3d5c69" : f % 12 === 0 && f ? "#6fd3e0" : "#87a3af"}
 					>
 						{f}
 					</text>
-				);
-			})}
-		</svg>
+				))}
+			</svg>
+		</div>
 	);
 }
 

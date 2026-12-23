@@ -6,6 +6,7 @@ import {
 	fullName,
 	isAccidental,
 	type Key,
+	key,
 	keyToPc,
 	midiAt,
 	nextUnsolved,
@@ -15,14 +16,20 @@ import {
 	pitchClasses,
 	STRING_NAMES,
 	shortName,
+	stringLabel,
 	targets,
 	weightedPick,
 } from "../lib/fretboard";
 import { pluck } from "../lib/pluck";
 
-const MODES = ["cheat", "fill", "random"] as const;
+const MODES = ["cheat", "fill", "random", "find"] as const;
 type Mode = (typeof MODES)[number];
-const MODE_LABEL: Record<Mode, string> = { cheat: "Cheat sheet", fill: "Fill", random: "Random" };
+const MODE_LABEL: Record<Mode, string> = {
+	cheat: "Cheat sheet",
+	fill: "Fill",
+	random: "Random",
+	find: "Find",
+};
 
 export const Route = createFileRoute("/fretboard")({
 	validateSearch: (s: Record<string, unknown>): { mode?: Mode } => ({
@@ -152,6 +159,7 @@ function Fretboard() {
 				{mode === "cheat" && <Cheat {...props} />}
 				{mode === "fill" && <Fill key={session} {...props} />}
 				{mode === "random" && <Random key={session} {...props} />}
+				{mode === "find" && <Random key={session} find {...props} />}
 			</main>
 		</div>
 	);
@@ -171,12 +179,7 @@ function Cheat({ S, play }: ModeProps) {
 	};
 	return (
 		<>
-			{/* Full 24 frets: scroll sideways on narrow screens */}
-			<div className="overflow-x-auto">
-				<div className="min-w-[900px]">
-					<Neck spot={spot} onSpot={play} />
-				</div>
-			</div>
+			<Neck spot={spot} onSpot={play} />
 			<Footer
 				palette={<Palette acc={S.acc} active={hi} onPick={(pc) => setHi(hi === pc ? null : pc)} />}
 				status={
@@ -246,7 +249,7 @@ function Fill({ S, patch, view, play, restart }: ModeProps) {
 		<>
 			<Neck
 				spot={spot}
-				view={view}
+				active={view}
 				onSpot={(s, f) => {
 					const k = `${s}-${f}` as Key;
 					setSel(k);
@@ -279,7 +282,7 @@ function useTicker(running: boolean) {
 	}, [running]);
 }
 
-// ---- random quiz ----
+// ---- random quiz: name the highlighted spot, or (find) tap the named note on a string ----
 type Round = {
 	cur: Key | null;
 	n: number;
@@ -288,6 +291,8 @@ type Round = {
 	answered: boolean;
 	ok: boolean;
 	said: number | null;
+	/** Find mode: the spot the user tapped. */
+	tap: Key | null;
 	t0: number;
 };
 const FRESH: Round = {
@@ -298,10 +303,11 @@ const FRESH: Round = {
 	answered: false,
 	ok: false,
 	said: null,
+	tap: null,
 	t0: 0,
 };
 
-function Random({ S, patch, view, play }: ModeProps) {
+function Random({ S, patch, view, play, find = false }: ModeProps & { find?: boolean }) {
 	const [q, setQ] = useState(FRESH);
 	const pool = targets(view[0], view[1], S.acc, S.strings);
 	const pick = (last: Key | null) => weightedPick(pool, S.misses, last);
@@ -317,39 +323,59 @@ function Random({ S, patch, view, play }: ModeProps) {
 				setQ((p) =>
 					(S.round && p.n >= S.round) || !pool.length
 						? { ...p, cur: null, answered: false }
-						: { ...p, cur: pick(p.cur), answered: false, said: null, t0: Date.now() },
+						: { ...p, cur: pick(p.cur), answered: false, said: null, tap: null, t0: Date.now() },
 				),
 			q.ok ? 500 : 1500,
 		);
 		return () => clearTimeout(id);
 	}, [q.answered]);
 
-	const answer = (pc: number) => {
+	const settle = (ok: boolean, said: Partial<Round>) => {
 		const k = q.cur;
-		if (!k || q.answered) return;
-		const [s, f] = parseKey(k);
-		const ok = pc === noteAt(s, f);
+		if (!k) return;
 		patch((p) => {
 			const m = p.misses[k] ?? 0;
 			return { misses: { ...p.misses, [k]: ok ? Math.max(0, m - 1) : m + 1 } };
 		});
 		setQ({
 			...q,
+			...said,
 			n: q.n + 1,
 			correct: q.correct + (ok ? 1 : 0),
 			times: [...q.times, Date.now() - q.t0],
 			answered: true,
 			ok,
-			said: pc,
 		});
+	};
+	const answer = (pc: number) => {
+		if (!q.cur || q.answered || find) return;
+		const [s, f] = parseKey(q.cur);
+		settle(pc === noteAt(s, f), { said: pc });
+		play(s, f);
+	};
+	// Find: any fret on the asked string with the asked note counts (e.g. 0 and 12).
+	const tap = (s: number, f: number) => {
+		if (!q.cur || q.answered) return;
+		const [cs, cf] = parseKey(q.cur);
+		settle(s === cs && noteAt(s, f) === noteAt(cs, cf), { tap: key(s, f) });
 		play(s, f);
 	};
 	useNoteKeys(answer, S.acc, q.cur ? undefined : start);
 
+	const asked = q.cur ? parseKey(q.cur) : null;
+	const askedPc = asked ? noteAt(...asked) : 0;
 	const spot = (s: number, f: number): Spot | null => {
+		if (!asked) return null;
+		const pc = noteAt(s, f);
+		if (find) {
+			if (!q.answered) return null;
+			if (s === asked[0] && pc === askedPc) return { fill: noteColor(pc), label: shortName(pc) };
+			if (q.tap === key(s, f))
+				return { fill: "var(--color-bad)", label: shortName(pc), state: "miss" };
+			return null;
+		}
 		if (`${s}-${f}` !== q.cur) return null;
 		if (!q.answered) return { state: "target" };
-		const pc = noteAt(s, f);
 		return { fill: noteColor(pc), label: shortName(pc), state: q.ok ? undefined : "miss" };
 	};
 
@@ -371,7 +397,17 @@ function Random({ S, patch, view, play }: ModeProps) {
 				Q{S.round ? `${Math.min(q.n + 1, S.round)}/${S.round}` : q.n + (q.answered ? 0 : 1)} ·{" "}
 				{score}
 				{q.answered && q.ok && <span className="text-good"> · ✓</span>}
-				{q.answered && !q.ok && q.cur && (
+				{find && asked && (
+					<span className="font-semibold">
+						{" "}
+						· Find <span className="text-accent">{fullName(askedPc)}</span> on the{" "}
+						<span className="text-accent">{stringLabel(asked[0])}</span> string
+					</span>
+				)}
+				{q.answered && !q.ok && q.tap && (
+					<span className="text-bad"> · ✗ that's {fullName(noteAt(...parseKey(q.tap)))}</span>
+				)}
+				{q.answered && !q.ok && !find && q.cur && (
 					<span className="text-bad">
 						{" "}
 						· ✗ you said {fullName(q.said ?? 0)}, it's {fullName(noteAt(...parseKey(q.cur)))}
@@ -382,9 +418,14 @@ function Random({ S, patch, view, play }: ModeProps) {
 
 	return (
 		<>
-			<Neck spot={spot} view={view} />
+			<Neck
+				spot={spot}
+				active={view}
+				onCell={find && q.cur ? tap : undefined}
+				hiString={find && asked ? asked[0] : undefined}
+			/>
 			<Footer
-				palette={<Palette acc={S.acc} onPick={answer} />}
+				palette={find ? null : <Palette acc={S.acc} onPick={answer} />}
 				extra={
 					<>
 						<div className="flex flex-wrap items-center gap-1.5 text-muted">
@@ -447,7 +488,11 @@ function Random({ S, patch, view, play }: ModeProps) {
 				action={
 					q.cur ? <Action onClick={stop}>Stop</Action> : <Action onClick={start}>Start</Action>
 				}
-				hint="Type the letter (Shift = ♯) or tap a note. Missed spots come back more often."
+				hint={
+					find
+						? "Tap the fret on the highlighted string. Missed spots come back more often."
+						: "Type the letter (Shift = ♯) or tap a note. Missed spots come back more often."
+				}
 			/>
 		</>
 	);

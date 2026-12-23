@@ -4,6 +4,8 @@ export const STRINGS = 6;
 export const FRETS = 24;
 export const OPEN_MIDI = [64, 59, 55, 50, 45, 40];
 export const STRING_NAMES = ["e", "B", "G", "D", "A", "E"];
+export const stringLabel = (s: number) =>
+	s === 0 ? "high e" : s === 5 ? "low E" : STRING_NAMES[s];
 const SHARP = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
 const FLAT = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
 const NATURAL: Record<string, number> = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };

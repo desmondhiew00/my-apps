@@ -28,6 +28,17 @@ body {
 	}
 }
 
+/* Tappable fret spaces in the Find quiz */
+.hit {
+	fill: transparent;
+	cursor: pointer;
+}
+@media (hover: hover) {
+	.hit:hover {
+		fill: rgb(255 255 255 / 0.1);
+	}
+}
+
 /* Fretboard note dots (SVG, so plain CSS) */
 .spot {
 	cursor: pointer;
@@ -70,5 +81,14 @@ body {
 	to {
 		stroke-width: 9;
 		stroke-opacity: 0.35;
+	}
+}
+
+/* Phone in landscape: fit the whole neck to the height left over by header + note buttons
+   (4.62 = neck viewBox aspect) instead of scrolling. Portrait keeps the sideways scroll. */
+@media (pointer: coarse) and (orientation: landscape) {
+	.neck {
+		min-width: 0;
+		width: min(100%, calc((100dvh - 13rem) * 4.62));
 	}
 }
