@@ -24,6 +24,7 @@ import {
 import { useMicNotes } from "../lib/pitch";
 import { pluck } from "../lib/pluck";
 import { chime, speak, spokenQuestion } from "../lib/sfx";
+import { useTitle } from "../lib/title";
 
 const MODES = ["cheat", "fill", "random", "find"] as const;
 type Mode = (typeof MODES)[number];
@@ -115,6 +116,7 @@ type ModeProps = {
 
 function Fretboard() {
 	const { mode = "cheat" } = Route.useSearch();
+	useTitle(`${MODE_LABEL[mode]} · Fretboard`);
 	const [S, patch] = useSettings();
 	const view: [number, number] = [Math.min(S.from, S.to), Math.max(S.from, S.to)];
 	const play = (s: number, f: number) => S.sound && pluck(midiAt(s, f));

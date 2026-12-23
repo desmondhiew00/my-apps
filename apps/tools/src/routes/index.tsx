@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useTitle } from "../lib/title";
 
 // Add a tool: new route file + one entry here.
 const TOOLS = [
@@ -13,6 +14,7 @@ const TOOLS = [
 export const Route = createFileRoute("/")({ component: Hub });
 
 function Hub() {
+	useTitle();
 	return (
 		<main className="mx-auto max-w-3xl p-5">
 			<h1 className="mb-5 text-2xl font-semibold">Tools</h1>
