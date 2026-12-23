@@ -23,7 +23,6 @@ import { pluck } from "../lib/pluck";
 const MODES = ["cheat", "fill", "random"] as const;
 type Mode = (typeof MODES)[number];
 const MODE_LABEL: Record<Mode, string> = { cheat: "Cheat sheet", fill: "Fill", random: "Random" };
-const ROUND = 20;
 
 export const Route = createFileRoute("/fretboard")({
 	validateSearch: (s: Record<string, unknown>): { mode?: Mode } => ({
@@ -39,6 +38,8 @@ type Settings = {
 	acc: boolean;
 	sound: boolean;
 	strings: number[];
+	/** Questions per Random round; 0 = non-stop. */
+	round: number;
 	misses: Record<string, number>;
 	best: Record<string, { time: number; mistakes: number }>;
 };
@@ -49,6 +50,7 @@ const DEFAULTS: Settings = {
 	acc: false,
 	sound: true,
 	strings: [1, 1, 1, 1, 1, 1],
+	round: 20,
 	misses: {},
 	best: {},
 };
@@ -304,6 +306,7 @@ function Random({ S, patch, view, play }: ModeProps) {
 	const pool = targets(view[0], view[1], S.acc, S.strings);
 	const pick = (last: Key | null) => weightedPick(pool, S.misses, last);
 	const start = () => pool.length && setQ({ ...FRESH, cur: pick(null), t0: Date.now() });
+	const stop = () => setQ({ ...q, cur: null, answered: false });
 
 	// After an answer: pause, then next question or end of round.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: only re-arm per answer
@@ -312,7 +315,7 @@ function Random({ S, patch, view, play }: ModeProps) {
 		const id = setTimeout(
 			() =>
 				setQ((p) =>
-					p.n >= ROUND || !pool.length
+					(S.round && p.n >= S.round) || !pool.length
 						? { ...p, cur: null, answered: false }
 						: { ...p, cur: pick(p.cur), answered: false, said: null, t0: Date.now() },
 				),
@@ -354,7 +357,8 @@ function Random({ S, patch, view, play }: ModeProps) {
 	const score = `${q.correct}/${q.n} · avg ${avg}`;
 	let status: ReactNode;
 	if (!pool.length) status = "Pick at least one string.";
-	else if (!q.cur && q.n === 0) status = `${ROUND} questions. Press Start (or Space).`;
+	else if (!q.cur && q.n === 0)
+		status = `${S.round ? `${S.round} questions` : "Non-stop"}. Press Start (or Space).`;
 	else if (!q.cur)
 		status = (
 			<>
@@ -364,7 +368,8 @@ function Random({ S, patch, view, play }: ModeProps) {
 	else
 		status = (
 			<>
-				Q{Math.min(q.n + 1, ROUND)}/{ROUND} · {score}
+				Q{S.round ? `${Math.min(q.n + 1, S.round)}/${S.round}` : q.n + (q.answered ? 0 : 1)} ·{" "}
+				{score}
 				{q.answered && q.ok && <span className="text-good"> · ✓</span>}
 				{q.answered && !q.ok && q.cur && (
 					<span className="text-bad">
@@ -381,24 +386,67 @@ function Random({ S, patch, view, play }: ModeProps) {
 			<Footer
 				palette={<Palette acc={S.acc} onPick={answer} />}
 				extra={
-					<div className="flex flex-wrap items-center gap-1.5 text-muted">
-						Strings:
-						{STRING_NAMES.map((name, s) => (
-							<button
-								key={s}
-								type="button"
-								className={chip(!!S.strings[s])}
-								onClick={() =>
-									patch((p) => ({ strings: p.strings.map((v, i) => (i === s ? 1 - v : v)) }))
+					<>
+						<div className="flex flex-wrap items-center gap-1.5 text-muted">
+							Strings:
+							{STRING_NAMES.map((name, s) => (
+								<button
+									key={s}
+									type="button"
+									className={chip(!!S.strings[s])}
+									onClick={() =>
+										patch((p) => ({ strings: p.strings.map((v, i) => (i === s ? 1 - v : v)) }))
+									}
+								>
+									{name}
+								</button>
+							))}
+							<select
+								aria-label="Only one string"
+								value=""
+								onChange={(e) =>
+									patch({
+										strings: STRING_NAMES.map((_, i) => (i === Number(e.target.value) ? 1 : 0)),
+									})
 								}
+								className="rounded-md border border-line bg-chip px-1 py-1 text-label"
 							>
-								{name}
+								<option value="" disabled>
+									Only…
+								</option>
+								{STRING_NAMES.map((name, s) => (
+									<option key={s} value={s}>
+										{name} ({s + 1})
+									</option>
+								))}
+							</select>
+							<button
+								type="button"
+								className={chip(false)}
+								onClick={() => patch({ strings: [1, 1, 1, 1, 1, 1] })}
+							>
+								All
 							</button>
-						))}
-					</div>
+						</div>
+						<div className="flex items-center gap-1.5 text-muted">
+							Length:
+							{[20, 0].map((r) => (
+								<button
+									key={r}
+									type="button"
+									className={chip(S.round === r)}
+									onClick={() => patch({ round: r })}
+								>
+									{r || "∞"}
+								</button>
+							))}
+						</div>
+					</>
 				}
 				status={status}
-				action={<Action onClick={start}>{q.cur ? "Restart" : "Start"}</Action>}
+				action={
+					q.cur ? <Action onClick={stop}>Stop</Action> : <Action onClick={start}>Start</Action>
+				}
 				hint="Type the letter (Shift = ♯) or tap a note. Missed spots come back more often."
 			/>
 		</>
